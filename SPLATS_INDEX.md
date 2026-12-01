@@ -66,7 +66,21 @@ Older entries were filled in from the files themselves; nothing in those folders
 - **Ormeau Park bench** source: `D:\GaussianSplatting\Projects\OrmeauParkBench\output\ormeauparkbench_splat.ply` (finished 20 Nov 2026). 1,686 frames, 1,382 placed (82%; every unplaced frame is a looking-up shot of branches against white sky, so treetops are thin); trained on 1,267 (8 misplaced cameras and 107 blurred frames left out). Quality PSNR 18.9 / SSIM 0.62. Not the same scan as `OrmeauParkStream5M` (Oct 2026, iPhones), which is kept unchanged.
 - Quest versions made by each project's pipeline (`output\quest\`, splat-transform 3.10.1, base colour only `-H 0`, `--lod-chunk-extent 8`, 6 detail levels down to 150k). Copied here unchanged apart from the file names inside `lod-meta.json` and each `meta.json`, which point at full raw.githubusercontent links. Originals and the `.ply` files on the PC were not changed.
 - Sizes: OrmeauLibraryNov2026Stream5M ≈ 120 MB, OrmeauParkBenchNov2026Stream5M ≈ 119 MB, each 300K ≈ 4 MB. Nothing was added to PlayCanvas storage.
-- (guessing) Placement in a PlayCanvas project not measured yet: tilt, yaw, scale and floor offset need working out from each scan's COLMAP cameras, as was done for the bookshop and Lagan.
+- Placement (xrPortal on Camera), measured 1 Dec 2026 with `D:\GaussianSplatting\Projects\OrmeauLibrary\scripts\measure_placement.py` (average camera "up" direction → X then Z tilt). The same method gives exactly the headset-tested tilts of the two older scans (bookshop X 4.25 / Z 179, Lagan X 8.75 / Z 182), so the tilts are reliable. A ground-plane fit and a camera-level-axis check agree within ~2–3°.
+
+  | Setting | Ormeau Library | Ormeau Park bench |
+  |---|---|---|
+  | `skateTiltX` | -0.75 | -11 |
+  | `skateTiltZ` | 181 | 185.25 |
+  | `skateScale` (guessing) | 1.9 | 1.6 |
+  | `skateVerticalOffset` (guessing) | -0.15 | -0.15 |
+
+  - Camera height above the ground in the scan: library 0.85 units, bench 1.00 units (bookshop was 1.69). Scale assumes the Canon was held ~1.6 m above the ground, which puts the camera at 1.6 m in the headset like the bookshop (scale 1, 1.69 units). Check by eye: the bench seat should be at knee height, the library doors about 2.1 m tall; if things look too big or small, change `skateScale`, then re-tune the offset.
+  - Offset follows the pattern of the tested scans (offset ≈ 1.45 − camera height in metres: bookshop -0.25 exact, Lagan 0.05 vs tested 0.12). Expect to adjust by ±0.2 in the headset.
+  - The bench scan really is tilted ~11° in its own coordinates (all three methods agree), so the large X tilt is expected, not an error.
+  - The old `OrmeauParkStream5M` (Oct) splat is in different coordinates from its COLMAP model (LichtFeld output centred differently), so its values can't be reused here; the two new splats were checked to be in the same coordinates as their cameras.
+  - Not set: `skateYaw` (direction you face on entry) and the entry point; pick these on desktop in the Editor.
+  - Library Test has no `skateScale`; use a project that has it (Ormeau Test or Lagan Test), or leave scale at 1 and the scene will be ~half size.
 - Roll back: these are new folders; deleting them (or just not linking them) changes nothing else.
 
 ## How to swap a splat in a PlayCanvas project
