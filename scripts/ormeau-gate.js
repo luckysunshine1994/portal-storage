@@ -69,7 +69,7 @@ OrmeauGate.attributes.add('puppySpot', { type: 'vec2', default: [-3, 0.5], title
 OrmeauGate.attributes.add('dogTurn', { type: 'number', default: 180, title: 'Turn both dog paths (deg; 180 = they roam the flat path on your side of the bench, not the slope behind it)' });
 // trees in the palm farm
 OrmeauGate.attributes.add('cocoaUrl', { type: 'string', default: OG_GH + 'props/tayo/tree-cocoa.glb', title: 'Cocoa tree (left)' });
-OrmeauGate.attributes.add('mangoUrl', { type: 'string', default: OG_GH + 'props/tayo/tree-mango.glb', title: 'Mango tree (right)' });
+OrmeauGate.attributes.add('mangoUrl', { type: 'string', default: OG_GH + 'props/tayo/tree-mango-v2.glb', title: 'Mango tree (right)' });
 OrmeauGate.attributes.add('treesAt', { type: 'number', default: 38, title: 'Trees grow in at (s into voice 2, when he talks about crops)' });
 OrmeauGate.attributes.add('treeSide', { type: 'number', default: 3.2, title: 'Trees: this far to your left / right (m)' });
 OrmeauGate.attributes.add('treeAhead', { type: 'number', default: 1.5, title: 'Trees: this far ahead of the park start spot (m)' });
@@ -324,8 +324,8 @@ OrmeauGate.prototype._buildGate = function () {
 };
 
 // stone stays readable however dark the room is: base colour also used as a soft glow (set once, never per frame)
-OrmeauGate.prototype._selfLight = function (ent) {
-    var b = this.gateBrightness, rs = ent.findComponents('render');
+OrmeauGate.prototype._selfLight = function (ent, bright) {
+    var b = bright !== undefined ? bright : this.gateBrightness, rs = ent.findComponents('render');
     for (var i = 0; i < rs.length; i++) {
         var mis = rs[i].meshInstances || [];
         for (var j = 0; j < mis.length; j++) {
@@ -333,6 +333,7 @@ OrmeauGate.prototype._selfLight = function (ent) {
             if (!m || m._ogLit) continue;
             m._ogLit = true;
             if (m.diffuseMap) { m.emissiveMap = m.diffuseMap; m.emissive = new pc.Color(b, b, b); }
+            else if (m.diffuse) m.emissive = new pc.Color(m.diffuse.r * b, m.diffuse.g * b, m.diffuse.b * b);
             m.useSkybox = false;
             m.update();
         }
@@ -357,7 +358,7 @@ OrmeauGate.prototype._buildArrows = function () {
         e.addComponent('render', { type: 'cylinder', material: mat, castShadows: false, layers: [self._layer.id] });
         var cv = document.createElement('canvas'); cv.width = cv.height = 128;
         var c = cv.getContext('2d'); c.fillStyle = '#23303a'; c.beginPath();
-        if (dir > 0) { c.moveTo(44, 24); c.lineTo(96, 64); c.lineTo(44, 104); } else { c.moveTo(84, 24); c.lineTo(32, 64); c.lineTo(84, 104); }
+        if (dir < 0) { c.moveTo(44, 24); c.lineTo(96, 64); c.lineTo(44, 104); } else { c.moveTo(84, 24); c.lineTo(32, 64); c.lineTo(84, 104); }   // drawn mirrored: the icon faces you
         c.closePath(); c.fill();
         var tex = new pc.Texture(self.app.graphicsDevice, { width: 128, height: 128, mipmaps: false }); tex.setSource(cv);
         var lm = new pc.StandardMaterial();
@@ -939,6 +940,7 @@ OrmeauGate.prototype._updateTrees = function (dt) {
                 holder.addChild(e);
                 self.app.root.addChild(holder);
                 self._toLayer(e, true);
+                self._selfLight(e, 0.45);                    // readable in the dark farm light
                 self._stencilKey = null;
                 var pos = spot.clone().add(F.r.clone().mulScalar(side * self.treeSide)).add(F.f.clone().mulScalar(self.treeAhead));
                 pos.y = F.fy;
