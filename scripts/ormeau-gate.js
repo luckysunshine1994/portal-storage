@@ -56,9 +56,9 @@ OrmeauGate.attributes.add('robinSide', { type: 'number', default: 0.35, title: '
 OrmeauGate.attributes.add('robinTurn', { type: 'number', default: 35, title: 'Robin: body turned from facing you (deg)' });
 // dogs
 OrmeauGate.attributes.add('dogsAt', { type: 'number', default: 31, title: 'Dogs appear at (s into voice 1, "people walking around with their dogs")' });
-OrmeauGate.attributes.add('collieSpot', { type: 'vec2', default: [4, 2.5], title: 'Collie path start: [m to your right, m ahead] from the start spot' });
-OrmeauGate.attributes.add('puppySpot', { type: 'vec2', default: [3, 2], title: 'Puppy path start: [m to your right, m ahead]' });
-OrmeauGate.attributes.add('dogTurn', { type: 'number', default: 0, title: 'Turn both dog paths (deg)' });
+OrmeauGate.attributes.add('collieSpot', { type: 'vec2', default: [-5, 1.5], title: 'Collie path start: [m to your right, m ahead] from the start spot' });
+OrmeauGate.attributes.add('puppySpot', { type: 'vec2', default: [-3, 0.5], title: 'Puppy path start: [m to your right, m ahead]' });
+OrmeauGate.attributes.add('dogTurn', { type: 'number', default: 180, title: 'Turn both dog paths (deg; 180 = they roam the flat path on your side of the bench, not the slope behind it)' });
 // palm farm (Ormeau Test values)
 OrmeauGate.attributes.add('burnBeforeEnd', { type: 'number', default: 7, title: 'Park burns away this many s before voice 1 ends' });
 OrmeauGate.attributes.add('crossfade', { type: 'number', default: 5, title: 'Park -> farm burn (s)' });
