@@ -1,0 +1,864 @@
+// ormeau-gate.js v1  (Open to Stay - Tayo chapter, Lagan Test)  3 Dec 2026
+// Sits LAST on the Camera after xrPortal, laganSunset, sunsetRail, laganBirds, gashSwap. Edits none of them:
+// it reads their state and wraps xrPortal's cube press from here.
+//
+// Flow:
+//  1. Start: balcony door as before, plus two arrow buttons left and right of it. Touch either arrow to swap the
+//     doorway between the balcony door and the Ormeau Park gate (only before a story has started).
+//  2. When the Lagan + Gash story has ended (gashSwap evaporated it), two footprints and "Please return to the
+//     start position" appear where you started. Stand on them: the stone park gate appears where the door was,
+//     with the Ormeau Park scan visible only inside its arch (light detail, already loading while you walk back).
+//  3. Step through the gate: Tayo's voice starts, the park sharpens to full detail. A robin sits on the bench
+//     back for robinShowFor s (head turns, tilts, curtsy, tail flicks, all in code). The two Cascadeur dogs
+//     appear when Tayo mentions them (dogsAt).
+//  4. As in Ormeau Test: the park burns away burnBeforeEnd s before voice 1 ends while the palm farm builds up
+//     out of orange fire; voice 2 starts voiceGap s after voice 1. Then the park is unloaded.
+// Desktop (Launch, no headset) for testing: G = jump to the gate, ] / [ = swap doorway, P = pretend you stepped in.
+
+var OrmeauGate = pc.createScript('ormeauGate');
+
+var OG_GH = 'https://raw.githubusercontent.com/luckysunshine1994/portal-storage/main/';
+OrmeauGate.attributes.add('parkUrl', { type: 'string', default: OG_GH + 'OrmeauParkBenchNov2026Stream5M/lod-meta.json', title: 'Park scan (streamed)' });
+OrmeauGate.attributes.add('farmUrl', { type: 'string', default: OG_GH + 'PalmFarmStream2M/lod-meta.json', title: 'Palm farm scan (streamed)' });
+OrmeauGate.attributes.add('voice1Url', { type: 'string', default: OG_GH + 'audio/Tayo_01_Ormeau_Park.mp3', title: 'Voice 1 (park)' });
+OrmeauGate.attributes.add('voice2Url', { type: 'string', default: OG_GH + 'audio/Tayo_02_Reminds_Me_Of_The_Farm.mp3', title: 'Voice 2 (farm)' });
+OrmeauGate.attributes.add('volume', { type: 'number', default: 1, min: 0, max: 1, title: 'Voice volume' });
+OrmeauGate.attributes.add('gateUrl', { type: 'string', default: OG_GH + 'props/tayo/park-gate.glb', title: 'Gate model' });
+OrmeauGate.attributes.add('crestUrl', { type: 'string', default: OG_GH + 'props/tayo/park-gate-seahorse-crest.glb', title: 'Seahorse crest model' });
+OrmeauGate.attributes.add('robinUrl', { type: 'string', default: OG_GH + 'props/tayo/robin-rigged.glb', title: 'Robin model (rigged)' });
+OrmeauGate.attributes.add('collieUrl', { type: 'string', default: OG_GH + 'props/tayo/dog-bordercollie-park-30s.glb', title: 'Dog 1 (Cascadeur)' });
+OrmeauGate.attributes.add('puppyUrl', { type: 'string', default: OG_GH + 'props/tayo/dog-labrador-puppy-park-30s.glb', title: 'Dog 2 (Cascadeur)' });
+// gate
+OrmeauGate.attributes.add('gateScale', { type: 'number', default: 3.6, title: 'Gate size (3.6 = 3.6 m wide, arch opening 1.45 x 2.1 m)' });
+OrmeauGate.attributes.add('gateBrightness', { type: 'number', default: 0.35, title: 'Gate: self-light (stone stays readable in a dark room)' });
+OrmeauGate.attributes.add('crestScale', { type: 'number', default: 0.5, title: 'Crest width (m)' });
+OrmeauGate.attributes.add('crestHeight', { type: 'number', default: 1.5, title: 'Crest centre height (m)' });
+OrmeauGate.attributes.add('crestOut', { type: 'number', default: 0.34, title: 'Crest: distance in front of the gate centre line (m)' });
+OrmeauGate.attributes.add('arrows', { type: 'boolean', default: true, title: 'Arrow buttons to swap doorway (before a story starts)' });
+OrmeauGate.attributes.add('footprintRadius', { type: 'number', default: 0.3, title: 'Start position: counts as standing on it within (m)' });
+// park placement (Ormeau Test values; start spot = on the path 1 m in front of the bench, facing it)
+OrmeauGate.attributes.add('parkTiltX', { type: 'number', default: -11, title: 'Park tilt X' });
+OrmeauGate.attributes.add('parkTiltZ', { type: 'number', default: 185.25, title: 'Park tilt Z' });
+OrmeauGate.attributes.add('parkScale', { type: 'number', default: 1.8, title: 'Park scale' });
+OrmeauGate.attributes.add('parkSpotAhead', { type: 'number', default: 0.8, title: 'Start spot lands this far beyond the gate (m)' });
+OrmeauGate.attributes.add('parkDrop', { type: 'number', default: 0, title: 'Park: lower by (m)' });
+OrmeauGate.attributes.add('benchDistance', { type: 'number', default: 1.0, title: 'Start spot: distance in front of the bench (m)' });
+OrmeauGate.attributes.add('bench', { type: 'vec3', default: [1.5292, 0.7838, 0.1432], title: 'Bench (ground under the seat), scan coords' });
+OrmeauGate.attributes.add('benchFront', { type: 'vec3', default: [-0.4719, 0.2098, -0.8563], title: 'Bench front direction, scan coords' });
+OrmeauGate.attributes.add('openDelay', { type: 'number', default: 1.2, title: 'Full park detail this many s after you step through' });
+// robin
+OrmeauGate.attributes.add('robinAt', { type: 'number', default: 2, title: 'Robin appears at (s into voice 1)' });
+OrmeauGate.attributes.add('robinShowFor', { type: 'number', default: 30, title: 'Robin stays for (s)' });
+OrmeauGate.attributes.add('robinSize', { type: 'number', default: 0.14, title: 'Robin length beak to tail (m)' });
+OrmeauGate.attributes.add('robinHeight', { type: 'number', default: 0.84, title: 'Robin: height above the ground under the bench (m)' });
+OrmeauGate.attributes.add('robinBack', { type: 'number', default: 0.24, title: 'Robin: behind the seat front, on the backrest (m)' });
+OrmeauGate.attributes.add('robinSide', { type: 'number', default: 0.35, title: 'Robin: along the bench, + = your right (m)' });
+OrmeauGate.attributes.add('robinTurn', { type: 'number', default: 35, title: 'Robin: body turned from facing you (deg)' });
+// dogs
+OrmeauGate.attributes.add('dogsAt', { type: 'number', default: 31, title: 'Dogs appear at (s into voice 1, "people walking around with their dogs")' });
+OrmeauGate.attributes.add('collieSpot', { type: 'vec2', default: [4, 2.5], title: 'Collie path start: [m to your right, m ahead] from the start spot' });
+OrmeauGate.attributes.add('puppySpot', { type: 'vec2', default: [3, 2], title: 'Puppy path start: [m to your right, m ahead]' });
+OrmeauGate.attributes.add('dogTurn', { type: 'number', default: 0, title: 'Turn both dog paths (deg)' });
+// palm farm (Ormeau Test values)
+OrmeauGate.attributes.add('burnBeforeEnd', { type: 'number', default: 7, title: 'Park burns away this many s before voice 1 ends' });
+OrmeauGate.attributes.add('crossfade', { type: 'number', default: 5, title: 'Park -> farm burn (s)' });
+OrmeauGate.attributes.add('voiceGap', { type: 'number', default: 2, title: 'Voice 2 starts this long after voice 1 (s)' });
+OrmeauGate.attributes.add('farmDrop', { type: 'number', default: -1.7, title: 'Farm vertical offset (riverVerticalOffset in Ormeau Test)' });
+OrmeauGate.attributes.add('farmYaw', { type: 'number', default: 0, title: 'Farm turn (deg)' });
+OrmeauGate.attributes.add('burnColor', { type: 'rgb', default: [1, 0.55, 0.15], title: 'Fire colour' });
+
+// arch opening of park-gate.glb in model units (measured from the mesh); y from -0.4388 (ground) up
+var OG_ARCH = { halfW: 0.205, ground: -0.4388, spring: -0.01, rise: 0.18, pillarX: 0.398, front: 0.134 };
+
+OrmeauGate.prototype.initialize = function () {
+    var self = this;
+    this._time = 0;
+    this._phase = 'start';          // start | return | gate | park | farm
+    this._choice = 'door';          // what the doorway shows in 'start'
+    this._inPark = false;
+    this._mats = [];                // park/farm layer splat materials (one per eye)
+    this._propMats = [];            // robin + dogs materials (masked like the park)
+    this._layer = new pc.Layer({ name: 'OrmeauGateLayer' });
+    this.app.scene.layers.push(this._layer);
+    this._ensureCamLayer();
+
+    this._v1 = this._makeVoice(this.voice1Url);
+    this._v2 = this._makeVoice(this.voice2Url);
+    var unlock = function () {
+        window.removeEventListener('pointerdown', unlock, true);
+        [self._v1, self._v2].forEach(function (au) {
+            if (!au || self._v1On) return;
+            au.muted = true;
+            var p = au.play();
+            var stop = function () { if (!self._v1On) { au.pause(); au.currentTime = 0; } au.muted = false; };
+            if (p && p.then) p.then(stop, function () { au.muted = false; }); else stop();
+        });
+    };
+    window.addEventListener('pointerdown', unlock, true);
+
+    this._onMat = function (material, camera, layer) {
+        var p = self._portal;
+        if (!p || layer !== p.riverInsideLayer) return;
+        if (self._mats.indexOf(material) === -1) self._mats.push(material);
+        self._stencilKey = null;    // re-apply
+    };
+    this.app.systems.gsplat.on('material:created', this._onMat);
+
+    this._onKey = function (e) {
+        if (self.app.xr && self.app.xr.active) return;
+        var k = e.key;
+        if (k === 'g' || k === 'G') { self._toReturn(); self._toGate(); }
+        else if (k === ']' || k === '[') self._swapChoice();
+        else if (k === 'p' || k === 'P') { self._inPark = !self._inPark; if (self._inPark && self._phase === 'gate') self._enterPark(); }
+    };
+    window.addEventListener('keydown', this._onKey);
+
+    this.on('destroy', function () {
+        self.app.systems.gsplat.off('material:created', self._onMat);
+        window.removeEventListener('keydown', self._onKey);
+        [self._v1, self._v2].forEach(function (au) { if (au) { au.pause(); au.src = ''; } });
+    });
+};
+
+OrmeauGate.prototype._makeVoice = function (url) {
+    if (!url) return null;
+    var au = new Audio();
+    au.crossOrigin = 'anonymous';
+    au.preload = 'auto';
+    au.src = url;
+    au.volume = this.volume;
+    au.addEventListener('error', function () { console.error('ormeauGate: voice failed to load: ' + url); });
+    return au;
+};
+
+OrmeauGate.prototype._play = function (au) {
+    if (!au) return;
+    au.muted = false; au.currentTime = 0;
+    var p = au.play();
+    if (p && p.catch) p.catch(function (e) { console.error('ormeauGate: voice could not play:', e); });
+};
+
+OrmeauGate.prototype._ensureCamLayer = function () {
+    var cam = this.entity.camera;
+    if (cam && cam.layers.indexOf(this._layer.id) === -1) cam.layers = cam.layers.concat([this._layer.id]);
+};
+
+OrmeauGate.prototype.postInitialize = function () {
+    var self = this, p = this.entity.script && this.entity.script.xrPortal;
+    this._portal = p;
+    if (!p) { console.error('ormeauGate: no xrPortal on this entity'); return; }
+    // the green cube does nothing while the gate is up (it would start the Lagan story)
+    var orig = p._onActivationButtonPressed;
+    p._onActivationButtonPressed = function () {
+        if (self._phase !== 'start' || self._choice === 'gate') return;
+        return orig.apply(this, arguments);
+    };
+};
+
+// ================= geometry: where things are =================
+OrmeauGate.prototype._floorY = function () {
+    return this.entity.parent ? this.entity.parent.getPosition().y : 0;
+};
+
+// P = doorway centre on the floor, S = start position on the floor, f = unit forward (start -> door), r = right
+OrmeauGate.prototype._frame = function () {
+    var p = this._portal, fy = this._floorY();
+    var P, S;
+    if (p && p._portalPlaced && p.portalGroup && p._startPos) {
+        P = p.portalGroup.getPosition().clone(); S = p._startPos.clone();
+    } else {
+        // desktop test: doorway 2 m in front of the camera
+        if (!this._deskFrame) {
+            var e = this.entity.getPosition().clone(), fw = this.entity.forward.clone(); fw.y = 0;
+            if (fw.lengthSq() < 1e-6) fw.set(0, 0, -1);
+            fw.normalize();
+            this._deskFrame = { P: e.clone().add(fw.clone().mulScalar(2)), S: e.clone() };
+        }
+        P = this._deskFrame.P.clone(); S = this._deskFrame.S.clone();
+    }
+    P.y = fy; S.y = fy;
+    var f = P.clone().sub(S); f.y = 0;
+    if (f.lengthSq() < 1e-6) f.set(0, 0, -1);
+    f.normalize();
+    var r = new pc.Vec3().cross(f, pc.Vec3.UP).normalize();
+    return { P: P, S: S, f: f, r: r, yawFacingUser: Math.atan2(-f.x, -f.z) * pc.math.RAD_TO_DEG, fy: fy };
+};
+
+// ================= loading helpers =================
+OrmeauGate.prototype._loadGlb = function (name, url, cb) {
+    var self = this;
+    var a = new pc.Asset(name, 'container', { url: url });
+    this.app.assets.add(a);
+    a.ready(function () { cb(a); });
+    a.on('error', function (err) { console.error('ormeauGate: ' + name + ' failed: ' + err); });
+    this.app.assets.load(a);
+    return a;
+};
+
+OrmeauGate.prototype._toLayer = function (ent, masked) {
+    var self = this, rs = ent.findComponents('render');
+    for (var i = 0; i < rs.length; i++) {
+        rs[i].layers = [this._layer.id];
+        rs[i].castShadows = false; rs[i].receiveShadows = false;
+        var mis = rs[i].meshInstances || [];
+        for (var j = 0; j < mis.length; j++) {
+            var m = mis[j].material;
+            if (masked && m && this._propMats.indexOf(m) === -1) this._propMats.push(m);
+        }
+    }
+};
+
+OrmeauGate.prototype._lights = function () {
+    if (this._lightRoot) return;
+    var root = new pc.Entity('OrmeauGateLights');
+    var add = function (name, type, col, i, rot) {
+        var l = new pc.Entity(name);
+        l.addComponent('light', { type: type, color: new pc.Color(col[0], col[1], col[2]), intensity: i, castShadows: false, layers: [this._layer.id] });
+        l.setEulerAngles(rot[0], rot[1], rot[2]);
+        root.addChild(l);
+    }.bind(this);
+    add('ogSun', 'directional', [1.0, 0.95, 0.86], 1.1, [45, 30, 0]);
+    add('ogFill', 'directional', [0.75, 0.82, 0.95], 0.45, [-30, 200, 0]);
+    this.app.root.addChild(root);
+    this._lightRoot = root;
+};
+
+// ================= the gate =================
+OrmeauGate.prototype._buildGate = function () {
+    if (this._gate) return;
+    var self = this, S = this.gateScale;
+    var root = new pc.Entity('OrmeauParkGate');
+    this.app.root.addChild(root);
+    this._gate = root;
+    this._lights();
+    // arch-shaped stencil mask (writes the doorway like xrPortal's mask plane, in its mask layer)
+    var p = this._portal;
+    if (p && p.portalMaskLayer) {
+        var A = OG_ARCH, g = 0.03, hw = A.halfW * S + g, h0 = (A.spring - A.ground) * S + g, rise = A.rise * S + g;
+        var pos = [0, 0, 0], idx = [], n = 24;
+        pos.push(hw, 0, 0, hw, h0, 0);
+        for (var i = 1; i < n; i++) { var t = Math.PI * i / n; pos.push(hw * Math.cos(t), h0 + rise * Math.sin(t), 0); }
+        pos.push(-hw, h0, 0, -hw, 0, 0);
+        // fan from the bottom centre (the shape is convex)
+        var cnt = pos.length / 3;
+        for (var k = 1; k < cnt - 1; k++) idx.push(0, k, k + 1);
+        var mesh = new pc.Mesh(this.app.graphicsDevice);
+        mesh.setPositions(pos); mesh.setIndices(idx); mesh.update();
+        var mm = new pc.StandardMaterial();
+        mm.depthWrite = false; mm.redWrite = mm.greenWrite = mm.blueWrite = mm.alphaWrite = false;
+        mm.cull = pc.CULLFACE_NONE;
+        mm.stencilFront = mm.stencilBack = p.maskStencil;
+        mm.update();
+        var me = new pc.Entity('OrmeauGateMask');
+        me.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, mm)], layers: [p.portalMaskLayer.id], castShadows: false });
+        root.addChild(me);
+        this._mask = me;
+    }
+    this._loadGlb('ormeauGateGlb', this.gateUrl, function (a) {
+        var e = a.resource.instantiateRenderEntity();
+        e.setLocalScale(S, S, S);
+        e.setLocalPosition(0, -OG_ARCH.ground * S, 0);
+        root.addChild(e);
+        self._toLayer(e, false);
+        self._selfLight(e);
+    });
+    this._loadGlb('ormeauCrestGlb', this.crestUrl, function (a) {
+        [-1, 1].forEach(function (side) {
+            var e = a.resource.instantiateRenderEntity();
+            var c = self.crestScale;
+            e.setLocalScale(c, c, c);
+            e.setLocalPosition(side * OG_ARCH.pillarX * S, self.crestHeight, self.crestOut);
+            root.addChild(e);
+            self._toLayer(e, false);
+            self._selfLight(e);
+        });
+    });
+};
+
+// stone stays readable however dark the room is: base colour also used as a soft glow (set once, never per frame)
+OrmeauGate.prototype._selfLight = function (ent) {
+    var b = this.gateBrightness, rs = ent.findComponents('render');
+    for (var i = 0; i < rs.length; i++) {
+        var mis = rs[i].meshInstances || [];
+        for (var j = 0; j < mis.length; j++) {
+            var m = mis[j].material;
+            if (!m || m._ogLit) continue;
+            m._ogLit = true;
+            if (m.diffuseMap) { m.emissiveMap = m.diffuseMap; m.emissive = new pc.Color(b, b, b); }
+            m.useSkybox = false;
+            m.update();
+        }
+    }
+};
+
+OrmeauGate.prototype._placeGate = function () {
+    if (!this._gate) return;
+    var F = this._frame();
+    this._gate.setPosition(F.P);
+    this._gate.setEulerAngles(0, F.yawFacingUser, 0);
+};
+
+// ================= arrows =================
+OrmeauGate.prototype._buildArrows = function () {
+    if (this._arrowL) return;
+    var self = this;
+    var make = function (name, dir) {
+        var mat = new pc.StandardMaterial();
+        mat.useLighting = false; mat.diffuse = new pc.Color(0, 0, 0); mat.emissive = new pc.Color(0.95, 0.93, 0.88); mat.update();
+        var e = new pc.Entity(name);
+        e.addComponent('render', { type: 'cylinder', material: mat, castShadows: false, layers: [self._layer.id] });
+        var cv = document.createElement('canvas'); cv.width = cv.height = 128;
+        var c = cv.getContext('2d'); c.fillStyle = '#23303a'; c.beginPath();
+        if (dir > 0) { c.moveTo(44, 24); c.lineTo(96, 64); c.lineTo(44, 104); } else { c.moveTo(84, 24); c.lineTo(32, 64); c.lineTo(84, 104); }
+        c.closePath(); c.fill();
+        var tex = new pc.Texture(self.app.graphicsDevice, { width: 128, height: 128 }); tex.setSource(cv);
+        var lm = new pc.StandardMaterial();
+        lm.useLighting = false; lm.diffuse = new pc.Color(0, 0, 0); lm.emissive = new pc.Color(1, 1, 1);
+        lm.emissiveMap = tex; lm.opacityMap = tex; lm.opacityMapChannel = 'a'; lm.blendType = pc.BLEND_NORMAL; lm.depthWrite = false; lm.update();
+        var icon = new pc.Entity(name + 'Icon');
+        icon.addComponent('render', { type: 'plane', material: lm, castShadows: false, layers: [self._layer.id] });
+        icon.setLocalPosition(0, 0.51, 0);
+        e.addChild(icon);
+        self.app.root.addChild(e);
+        e._dir = dir;
+        return e;
+    };
+    this._arrowL = make('OrmeauArrowLeft', -1);
+    this._arrowR = make('OrmeauArrowRight', 1);
+    this._arrowCool = 0;
+};
+
+OrmeauGate.prototype._updateArrows = function (dt) {
+    var show = this.arrows && this._phase === 'start' && this._portalReady() && !this._storyStarted();
+    if (!show) { if (this._arrowL) { this._arrowL.enabled = false; this._arrowR.enabled = false; } return; }
+    this._buildArrows();
+    var F = this._frame(), eye = this.entity.getPosition();
+    this._arrowCool = Math.max(0, this._arrowCool - dt);
+    var sun = this.entity.script.laganSunset, tips = (sun && sun._fingertips) ? sun._fingertips() : [];
+    [this._arrowL, this._arrowR].forEach(function (b) {
+        b.enabled = true;
+        var pos = F.P.clone().add(F.r.clone().mulScalar(b._dir * 1.0)).sub(F.f.clone().mulScalar(0.65));
+        pos.y = F.fy + 1.25;
+        b.setPosition(pos);
+        b.lookAt(eye); b.rotateLocal(-90, 0, 0);
+        b.setLocalScale(0.11, 0.025, 0.11);
+        if (this._arrowCool <= 0) {
+            for (var i = 0; i < tips.length; i++) {
+                if (tips[i].distance(pos) < 0.08) { this._arrowCool = 1.2; this._swapChoice(); break; }
+            }
+        }
+    }, this);
+};
+
+OrmeauGate.prototype._portalReady = function () {
+    var p = this._portal, inXr = !!(this.app.xr && this.app.xr.active);
+    return !inXr || !!(p && p._portalPlaced);
+};
+
+// a story has started once the Lagan voice is on or the park voice is on
+OrmeauGate.prototype._storyStarted = function () {
+    var g = this.entity.script.gashSwap;
+    return !!((g && g._started) || this._v1On);
+};
+
+OrmeauGate.prototype._swapChoice = function () {
+    if (this._phase !== 'start' || this._storyStarted()) return;
+    if (this._choice === 'door') { this._choice = 'gate'; this._showGate(true); }
+    else { this._choice = 'door'; this._showGate(false); this._dropPark(); }
+};
+
+// ================= doorway: balcony door <-> gate =================
+OrmeauGate.prototype._showGate = function (on) {
+    var p = this._portal, sun = this.entity.script.laganSunset;
+    if (sun) sun.balconyDoor = !on;
+    if (p && p.maskPlane && p.maskPlane.render) p.maskPlane.render.enabled = !on;
+    if (on) { this._buildGate(); this._placeGate(); this._gate.enabled = true; this._loadPark(); }
+    else { if (this._gate) this._gate.enabled = false; this._restoreLagan(); }
+    this._gateOn = on;
+};
+
+// things of the Lagan chapter that must stay out of the way while the gate is up
+OrmeauGate.prototype._keepLaganAway = function () {
+    var p = this._portal, sun = this.entity.script.laganSunset;
+    if (p && p.doorFrame && p.doorFrame.enabled) p.doorFrame.enabled = false;
+    if (sun && sun._door && sun._door.enabled) sun._door.enabled = false;
+    if (p && p.activationButton && p.activationButton.enabled) p.activationButton.enabled = false;
+    if (p && p.maskPlane && p.maskPlane.render && p.maskPlane.render.enabled) p.maskPlane.render.enabled = false;
+    if (sun && sun._rack && sun._rack.enabled) sun._rack.enabled = false;
+    // Lagan's sky, water and balcony are drawn through the doorway too: keep them out of the arch
+    if (!this._laganEnts) {
+        this._laganEnts = [];
+        ['LaganSkyDome', 'LaganSunDisc', 'LaganWaterRipples', 'LaganReflection', 'LaganWaterOccluder', 'LaganBalcony', 'LaganBalconyRoomModel'].forEach(function (n) {
+            var e = this.app.root.findByName(n); if (e) this._laganEnts.push(e);
+        }, this);
+    }
+    for (var i = 0; i < this._laganEnts.length; i++) {
+        var e = this._laganEnts[i];
+        if (e.enabled) { e.enabled = false; e._ogHid = true; }
+    }
+};
+
+// back to the balcony door (arrows, before any story): give Lagan its things back
+OrmeauGate.prototype._restoreLagan = function () {
+    var p = this._portal, sun = this.entity.script.laganSunset;
+    if (p && p.activationButton) p.activationButton.enabled = true;
+    if (sun && sun._rack) sun._rack.enabled = true;
+    var L = this._laganEnts || [];
+    for (var i = 0; i < L.length; i++) if (L[i]._ogHid) { L[i].enabled = true; L[i]._ogHid = false; }
+    this._laganEnts = null;
+};
+
+// ================= return to the start position =================
+OrmeauGate.prototype._toReturn = function () {
+    if (this._phase !== 'start') return;
+    this._phase = 'return';
+    this._freeGash();
+    this._loadPark();                 // download while you walk back; nothing shows until the gate's mask is up
+    this._buildFootprints();
+};
+
+// Gash is gone (evaporated): free its memory before the park comes in
+OrmeauGate.prototype._freeGash = function () {
+    var g = this.entity.script.gashSwap, p = this._portal;
+    var e = g && g._gashEnt;
+    if (e && e.gsplat) { try { e.removeComponent('gsplat'); } catch (err) { } }
+    var a = g && g._gashAsset;
+    if (a) { try { a.unload(); this.app.assets.remove(a); } catch (err2) { } g._gashAsset = null; }
+    if (p && p._skateAsset === a) p._skateAsset = null;
+};
+
+OrmeauGate.prototype._buildFootprints = function () {
+    if (this._feet) { this._feet.enabled = true; return; }
+    var dev = this.app.graphicsDevice;
+    var mk = function (w, h, draw) {
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        draw(cv.getContext('2d'));
+        var tex = new pc.Texture(dev, { width: w, height: h }); tex.setSource(cv);
+        var m = new pc.StandardMaterial();
+        m.useLighting = false; m.diffuse = new pc.Color(0, 0, 0); m.emissive = new pc.Color(1, 1, 1);
+        m.emissiveMap = tex; m.opacityMap = tex; m.opacityMapChannel = 'a';
+        m.blendType = pc.BLEND_NORMAL; m.depthWrite = false; m.cull = pc.CULLFACE_NONE; m.update();
+        return m;
+    };
+    var sole = function (c, x, flip) {
+        c.save(); c.translate(x, 0); if (flip) c.scale(-1, 1);
+        c.beginPath(); c.ellipse(0, 300, 62, 150, 0.06, 0, Math.PI * 2); c.fill();        // sole + heel
+        c.beginPath(); c.ellipse(-6, 470, 50, 62, 0, 0, Math.PI * 2); c.fill();
+        var toes = [[-44, 150, 24], [-6, 128, 21], [26, 132, 18], [50, 146, 15], [66, 168, 13]];
+        toes.forEach(function (t) { c.beginPath(); c.arc(t[0], t[1], t[2], 0, Math.PI * 2); c.fill(); });
+        c.restore();
+    };
+    // floor: two footprints (toes towards the doorway)
+    var floorMat = mk(512, 640, function (c) {
+        c.fillStyle = 'rgba(255,214,120,0.92)'; c.strokeStyle = 'rgba(255,214,120,0.9)';
+        sole(c, 170, true); sole(c, 342, false);
+        c.lineWidth = 8; c.beginPath(); c.arc(256, 320, 246, 0, Math.PI * 2); c.stroke();
+    });
+    var root = new pc.Entity('OrmeauStartFootprints');
+    var fl = new pc.Entity('feet');
+    fl.addComponent('render', { type: 'plane', material: floorMat, castShadows: false, layers: [this._layer.id] });
+    fl.setLocalScale(0.56, 1, 0.7);
+    fl.setLocalPosition(0, 0.01, 0);
+    root.addChild(fl);
+    // floating sign above the footprints, turns to face you
+    var signMat = mk(1024, 256, function (c) {
+        c.fillStyle = 'rgba(16,20,24,0.78)';
+        c.beginPath(); c.roundRect ? c.roundRect(8, 8, 1008, 240, 40) : c.rect(8, 8, 1008, 240); c.fill();
+        c.fillStyle = '#ffe1a0'; c.font = '600 64px sans-serif'; c.textAlign = 'center';
+        c.fillText('Please return to the', 512, 108);
+        c.fillText('start position', 512, 188);
+    });
+    var sg = new pc.Entity('sign');
+    sg.addComponent('render', { type: 'plane', material: signMat, castShadows: false, layers: [this._layer.id] });
+    sg.setLocalScale(0.6, 1, 0.15);
+    root.addChild(sg);
+    this.app.root.addChild(root);
+    this._feet = root; this._feetPlane = fl; this._sign = sg;
+};
+
+OrmeauGate.prototype._updateReturn = function (dt) {
+    var F = this._frame(), eye = this.entity.getPosition();
+    this._feet.setPosition(F.S);
+    this._feet.setEulerAngles(0, F.yawFacingUser, 0);   // toes point at the doorway
+    var pulse = 1 + 0.04 * Math.sin(this._time * 3);
+    this._feetPlane.setLocalScale(0.56 * pulse, 1, 0.7 * pulse);
+    var sp = F.S.clone(); sp.y = F.fy + 1.35;
+    this._sign.setPosition(sp);
+    this._sign.lookAt(eye); this._sign.rotateLocal(-90, 0, 0); this._sign.rotateLocal(0, 180, 0);
+    var d = Math.hypot(eye.x - F.S.x, eye.z - F.S.z);
+    this._onSpot = d < this.footprintRadius ? (this._onSpot || 0) + dt : 0;
+    if (this._onSpot > 0.6) this._toGate();
+};
+
+OrmeauGate.prototype._toGate = function () {
+    if (this._phase === 'gate' || this._phase === 'park' || this._phase === 'farm') return;
+    this._phase = 'gate';
+    this._choice = 'gate';
+    if (this._feet) this._feet.enabled = false;
+    this._showGate(true);
+    this._inPark = false;
+    this._prevSide = null;
+};
+
+// ================= the park scan =================
+OrmeauGate.prototype._loadPark = function () {
+    if (this._park) return;
+    var self = this, p = this._portal;
+    if (!p || !p.riverInsideLayer) return;
+    var a = new pc.Asset('ormeauParkSplat', 'gsplat', { url: this.parkUrl });
+    this.app.assets.add(a);
+    var e = new pc.Entity('OrmeauParkSplat');
+    this.app.root.addChild(e);
+    this._park = { entity: e, asset: a, ready: false };
+    a.on('load', function () {
+        if (!self._park || self._park.asset !== a) return;
+        e.addComponent('gsplat', { asset: a, layers: [p.riverInsideLayer.id] });
+        if (e.gsplat) { e.gsplat.lodRangeMin = 5; e.gsplat.lodRangeMax = 5; }   // light (150k) until you step in
+        self._park.ready = true;
+        self._placePark();
+    });
+    a.on('error', function (err) { console.error('ormeauGate: park failed to load:', err); });
+    this.app.assets.load(a);
+};
+
+OrmeauGate.prototype._dropPark = function () {
+    var pk = this._park;
+    if (!pk) return;
+    this._park = null;
+    try { pk.entity.destroy(); } catch (e) { }
+    try { pk.asset.unload(); this.app.assets.remove(pk.asset); } catch (e2) { }
+};
+
+// tilt + scale from Ormeau Test; then turned (vertical only) so you face the bench, and shifted so the spot
+// in front of the bench sits on your floor parkSpotAhead beyond the gate
+OrmeauGate.prototype._placePark = function () {
+    var pk = this._park;
+    if (!pk) return;
+    var e = pk.entity, F = this._frame(), sc = this.parkScale;
+    e.setLocalScale(sc, sc, sc);
+    e.setPosition(F.P);
+    e.setRotation(new pc.Quat().setFromEulerAngles(this.parkTiltX, 0, this.parkTiltZ));
+    var fr = new pc.Vec3(this.benchFront.x, this.benchFront.y, this.benchFront.z).normalize();
+    var faceW = e.getWorldTransform().transformVector(fr.clone().mulScalar(-1)); faceW.y = 0;
+    if (faceW.lengthSq() > 1e-8) {
+        var turn = (Math.atan2(F.f.x, F.f.z) - Math.atan2(faceW.x, faceW.z)) * pc.math.RAD_TO_DEG;
+        e.setRotation(new pc.Quat().mul2(new pc.Quat().setFromAxisAngle(pc.Vec3.UP, turn), e.getRotation()));
+    }
+    var d = this.benchDistance / Math.max(sc, 1e-3);
+    var spot = new pc.Vec3(this.bench.x + fr.x * d, this.bench.y + fr.y * d, this.bench.z + fr.z * d);
+    var spotW = e.getWorldTransform().transformPoint(spot);
+    var target = F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead)); target.y = F.fy - this.parkDrop;
+    e.setPosition(e.getPosition().clone().add(target.sub(spotW)));
+    pk.placedAt = F.P.clone();
+    // bench in the world, for the robin
+    var wt = e.getWorldTransform();
+    pk.benchW = wt.transformPoint(new pc.Vec3(this.bench.x, this.bench.y, this.bench.z));
+    var fw = wt.transformVector(fr); fw.y = 0; fw.normalize();
+    pk.benchFrontW = fw;
+    pk.spotW = F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead)); pk.spotW.y = F.fy;
+};
+
+// ================= stencil: the park (and robin + dogs) only inside the arch until you step through =================
+OrmeauGate.prototype._applyStencil = function () {
+    var p = this._portal;
+    if (!p || !p.portalOnlyStencil) return;
+    var through = !this._inPark;
+    var key = (through ? 'in' : 'out') + this._mats.length + ':' + this._propMats.length;
+    if (key === this._stencilKey) return;
+    this._stencilKey = key;
+    var st = through ? p.portalOnlyStencil : p.outsidePortalStencil;
+    for (var i = 0; i < this._mats.length; i++) {
+        var m = this._mats[i];
+        m.depthTest = false; m.depthWrite = false;
+        m.stencilFront = m.stencilBack = st; m.update();
+    }
+    for (var j = 0; j < this._propMats.length; j++) {
+        var pm = this._propMats[j];
+        pm.stencilFront = pm.stencilBack = st; pm.update();
+    }
+};
+
+// stepping through the arch (your own test, so the gate works whatever xrPortal's door state is)
+OrmeauGate.prototype._updateCrossing = function () {
+    var F = this._frame(), eye = this.entity.getPosition();
+    var rel = eye.clone().sub(F.P);
+    var side = rel.dot(F.f) > 0, lat = Math.abs(rel.dot(F.r));
+    if (this._prevSide !== null && this._prevSide !== undefined && side !== this._prevSide && lat < OG_ARCH.halfW * this.gateScale + 0.35) {
+        this._inPark = side;
+        this._stencilKey = null;
+        if (side && (this._phase === 'gate' || (this._phase === 'start' && this._choice === 'gate'))) this._enterPark();
+    }
+    this._prevSide = side;
+};
+
+// ================= the park story =================
+OrmeauGate.prototype._enterPark = function () {
+    if (this._v1On) return;
+    this._phase = 'park';
+    this._v1On = true;
+    this._crossT = this._time;
+    this._v1T0 = this._time;
+    this._play(this._v1);
+};
+
+OrmeauGate.prototype._v1Time = function () {
+    if (!this._v1On) return -1;
+    var au = this._v1;
+    if (au && !au.paused && au.currentTime > 0) return au.currentTime;
+    return this._time - this._v1T0;
+};
+OrmeauGate.prototype._v1Length = function () {
+    var d = this._v1 && this._v1.duration;
+    return (d && isFinite(d)) ? d : 45.4;
+};
+
+OrmeauGate.prototype._updatePark = function (dt) {
+    var pk = this._park;
+    if (pk && pk.ready && pk.entity.gsplat) {
+        if (pk.placedAt && pk.placedAt.distance(this._frame().P) > 0.02) this._placePark();
+        var full = this._inPark && this._crossT !== undefined && this._time - this._crossT >= this.openDelay;
+        var g = pk.entity.gsplat, lo = full ? 0 : 5;
+        if (g.lodRangeMin !== lo) g.lodRangeMin = lo;
+        if (g.lodRangeMax !== 5) g.lodRangeMax = 5;
+    }
+    var t = this._v1Time();
+    if (t < 0) return;
+    // robin
+    if (!this._robin && t >= this.robinAt) this._spawnRobin();
+    if (this._robin) this._updateRobin(dt, t);
+    // dogs
+    if (!this._dogs && t >= this.dogsAt) this._spawnDogs();
+    // park -> farm
+    var burnAt = this._v1Length() - this.burnBeforeEnd;
+    if (!this._farm && t >= burnAt - 8) this._loadFarm();
+    if (this._farmBurnT === undefined && t >= burnAt) this._farmBurnT = this._time;
+    if (!this._v2On && t >= this._v1Length() + this.voiceGap - 0.05) { this._v2On = true; this._play(this._v2); }
+    if (this._v1 && this._v1.ended && !this._v2On) { this._v2On = true; var self = this; setTimeout(function () { self._play(self._v2); }, this.voiceGap * 1000); }
+    this._updateBurn();
+};
+
+// ================= robin: perched idle, animated in code (Katya's robin brief, 3 variations) =================
+// keys per variation: [time s, headYaw deg (+ = its left), headTilt (roll), headPitch (+ = down), dip 0..1, tail 0..1, wing 0..1]
+var OG_ROBIN = {
+    A: { len: 10, k: [[0, 0, 0, 0, 0, 0, 0], [1.5, 0, 0, 0, 0, 0, 0], [1.65, 35, 0, 0, 0, 0, 0], [3.0, 35, 0, 0, 0, 0, 0], [3.3, 35, 0, 5, 1, 1, 0.3], [4.5, 35, 0, 0, 0, 0, 0],
+        [4.7, -45, 0, 0, 0, 0, 0], [6.0, -45, 18, 12, 0, 0, 0], [6.5, -45, 18, 12, 0, 0, 1], [8.0, -45, 18, 12, 0, 0, 0], [8.2, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0]] },
+    B: { len: 10, k: [[0, 0, 0, 0, 0, 0, 0], [0.9, 0, 0, 0, 0, 0, 0], [1.05, -20, 22, 20, 0.25, 0, 0], [3.2, -20, 22, 20, 0.25, 0, 0], [3.35, 15, -14, 24, 0.3, 0, 0],
+        [5.4, 15, -14, 24, 0.3, 0, 0], [5.6, 15, -14, 24, 0.3, 1, 0], [6.2, 15, -14, 24, 0.3, 0, 0], [7.4, 15, -14, 24, 0.3, 0, 0], [7.6, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0]] },
+    C: { len: 10, k: [[0, 0, 0, 0, 0, 0, 0], [2.4, 0, 0, 0, 0, 0, 0], [2.6, 0, 0, 0, 0, 0, 1], [3.2, 0, 0, 0, 0, 0, 0], [5.0, 0, 0, 0, 0, 0, 0], [5.3, 0, 0, 4, 1, 1, 0.4],
+        [6.6, 0, 0, 0, 0, 0, 0], [7.8, 0, 0, 0, 0, 0, 0], [7.95, 40, 10, 0, 0, 0, 0], [9.0, 40, 10, 0, 0, 0, 0], [9.2, 0, 0, 0, 0, 0, 0], [10, 0, 0, 0, 0, 0, 0]] }
+};
+
+OrmeauGate.prototype._spawnRobin = function () {
+    var self = this;
+    this._robin = { state: 'loading' };
+    this._loadGlb('ormeauRobinGlb', this.robinUrl, function (a) {
+        var e = a.resource.instantiateRenderEntity();
+        var holder = new pc.Entity('OrmeauRobin');
+        holder.addChild(e);
+        self.app.root.addChild(holder);
+        self._toLayer(e, true);
+        self._stencilKey = null;
+        var s = self.robinSize / 4.7;                    // model is 4.7 units beak to tail, standing on y = 0, facing +z
+        e.setLocalScale(s, s, s);
+        var b = function (n) { return e.findByName(n); };
+        var bones = { root: b('Root_M_01_38'), chest: b('Chest_M_023_27'), neck: b('Neck_M_024_26'), head: b('Head_M_025_25'), tail: b('Tail1_M_011_20'), spine: b('Spine1_M_022_28') };
+        var rest = {};
+        for (var k in bones) if (bones[k]) rest[k] = { r: bones[k].getLocalRotation().clone(), p: bones[k].getLocalPosition().clone() };
+        self._robin = { state: 'on', holder: holder, model: e, bones: bones, rest: rest, t0: self._time, seq: ['A', 'C', 'B'], seqI: 0, clipT0: 0, amp: 1, blinkSeed: Math.random() * 10 };
+        self._placeRobin();
+    });
+};
+
+OrmeauGate.prototype._placeRobin = function () {
+    var R = this._robin, pk = this._park;
+    if (!R || !R.holder || !pk || !pk.benchW) return;
+    var fw = pk.benchFrontW, right = new pc.Vec3().cross(fw, pc.Vec3.UP).normalize();
+    // fw points from the bench towards the path (towards you); your right when facing the bench = -right
+    var pos = pk.benchW.clone().add(pc.Vec3.UP.clone().mulScalar(this.robinHeight)).sub(fw.clone().mulScalar(this.robinBack)).sub(right.clone().mulScalar(this.robinSide));
+    R.holder.setPosition(pos);
+    var yaw = Math.atan2(fw.x, fw.z) * pc.math.RAD_TO_DEG + this.robinTurn;   // model +z (beak) towards you, turned a little
+    R.holder.setEulerAngles(0, yaw, 0);
+    R.base = pos.clone();
+};
+
+var _ogQ = new pc.Quat(), _ogQ2 = new pc.Quat(), _ogQ3 = new pc.Quat(), _ogV = new pc.Vec3();
+// rotate a bone by q (given in the robin's own frame: y up, z beak-forward) on top of its rest pose
+OrmeauGate.prototype._boneRot = function (bone, rest, q) {
+    if (!bone) return;
+    bone.setLocalRotation(rest.r);
+    var mw = this._robin.model.getRotation();                       // robin frame -> world
+    _ogQ2.copy(mw).invert();
+    _ogQ3.mul2(mw, q).mul(_ogQ2);                                   // q in world
+    _ogQ.mul2(_ogQ3, bone.getRotation());
+    bone.setRotation(_ogQ);
+};
+
+OrmeauGate.prototype._robinKeys = function (clip, t) {
+    var K = OG_ROBIN[clip].k, a = K[0], b = K[K.length - 1];
+    for (var i = 0; i < K.length - 1; i++) if (t >= K[i][0] && t <= K[i + 1][0]) { a = K[i]; b = K[i + 1]; break; }
+    var span = Math.max(b[0] - a[0], 1e-3), u = pc.math.clamp((t - a[0]) / span, 0, 1);
+    // quick moves (< 0.4 s) snap with fast-in / fast-out; slow ones (recoveries) ease softly
+    var e = span < 0.4 ? 1 - Math.pow(1 - u, 3) : u * u * (3 - 2 * u);
+    var out = [];
+    for (var c = 1; c < 7; c++) out.push(a[c] + (b[c] - a[c]) * e);
+    return out;
+};
+
+OrmeauGate.prototype._updateRobin = function (dt, vt) {
+    var R = this._robin;
+    if (!R || R.state !== 'on') return;
+    var life = this._time - R.t0;
+    var gone = vt >= this.robinAt + this.robinShowFor || this._farmBurnT !== undefined;
+    if (gone && R.leaveT === undefined) R.leaveT = this._time;
+    if (!R.placed && this._park && this._park.benchW) { this._placeRobin(); R.placed = true; }
+    // which 10 s clip, with the order shuffled a little each round
+    var ct = life - R.clipT0, clip = R.seq[R.seqI % R.seq.length];
+    if (ct >= OG_ROBIN[clip].len) {
+        R.clipT0 = life; R.seqI++; ct = 0; clip = R.seq[R.seqI % R.seq.length];
+        R.amp = 0.8 + Math.random() * 0.35; R.mirror = Math.random() < 0.5 ? -1 : 1;
+    }
+    var k = this._robinKeys(clip, ct), amp = R.amp, mir = R.mirror || 1;
+    var yaw = k[0] * amp * mir, tilt = k[1] * amp * mir, pitch = k[2] * amp, dip = k[3] * amp, tail = k[4], wing = k[5];
+    // tiny breathing, never rhythmic bouncing
+    var breath = Math.sin(life * 2 * Math.PI * 0.9) * 0.6;
+    var B = R.bones, S = R.rest;
+    if (B.root && S.root) {
+        // curtsy: legs flex, body drops ~15% and leans forward (root translation is in the rig's own units)
+        B.root.setLocalPosition(S.root.p.x, S.root.p.y, S.root.p.z);
+        var rw = B.root.getPosition().clone();
+        var downW = R.model.getWorldTransform().transformVector(new pc.Vec3(0, -0.28 * dip, 0.05 * dip));
+        B.root.setPosition(rw.add(downW));
+    }
+    this._boneRot(B.spine, S.spine, _ogQ.setFromEulerAngles(14 * dip + breath * 0.5, 0, wing * 4 * Math.sin(this._time * 30) * (wing > 0.05 ? 1 : 0)).clone());
+    this._boneRot(B.neck, S.neck, new pc.Quat().setFromEulerAngles(pitch * 0.3, yaw * 0.3, tilt * 0.3));
+    this._boneRot(B.head, S.head, new pc.Quat().setFromEulerAngles(pitch * 0.7 - 10 * dip, yaw * 0.7, tilt * 0.7));
+    // tail: quick flick up (lagging the dip a touch), slower return
+    var tf = tail * (32 + 6 * Math.sin(R.seqI * 1.7));
+    this._boneRot(B.tail, S.tail, new pc.Quat().setFromEulerAngles(tf, 0, 0));
+    // arrive / leave: a little hop in and out
+    var sIn = pc.math.clamp(life / 0.35, 0, 1), sOut = R.leaveT !== undefined ? 1 - pc.math.clamp((this._time - R.leaveT) / 0.35, 0, 1) : 1;
+    var vis = Math.min(sIn, sOut);
+    if (R.base) R.holder.setPosition(R.base.x, R.base.y + (1 - vis) * 0.05, R.base.z);
+    R.holder.setLocalScale(vis, vis, vis);
+    if (sOut <= 0) { R.holder.destroy(); R.state = 'gone'; }
+};
+
+// ================= dogs (Cascadeur, 30 s each, played once and held on the last pose) =================
+OrmeauGate.prototype._spawnDogs = function () {
+    var self = this;
+    this._dogs = [];
+    var spawn = function (name, url, spot) {
+        self._loadGlb(name, url, function (a) {
+            var e = a.resource.instantiateRenderEntity();
+            var holder = new pc.Entity(name);
+            holder.addChild(e);
+            self.app.root.addChild(holder);
+            self._toLayer(e, true);
+            self._stencilKey = null;
+            var tr = a.resource.animations && a.resource.animations[0];
+            if (tr) {
+                e.addComponent('anim', { activate: true });
+                e.anim.assignAnimation('park', tr.resource, undefined, 1, false);
+            }
+            var d = { holder: holder, spot: spot, t0: self._time };
+            self._dogs.push(d);
+            self._placeDog(d);
+        });
+    };
+    spawn('OrmeauDogCollie', this.collieUrl, this.collieSpot);
+    spawn('OrmeauDogPuppy', this.puppyUrl, this.puppySpot);
+};
+
+OrmeauGate.prototype._placeDog = function (d) {
+    var pk = this._park, F = this._frame();
+    var S = pk && pk.spotW ? pk.spotW : F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead));
+    var pos = S.clone().add(F.r.clone().mulScalar(d.spot.x)).add(F.f.clone().mulScalar(d.spot.y));
+    pos.y = F.fy;
+    d.holder.setPosition(pos);
+    // the dogs' paths: their +x = your right, their -z = straight ahead of you
+    d.holder.setEulerAngles(0, Math.atan2(-F.f.x, -F.f.z) * pc.math.RAD_TO_DEG + this.dogTurn, 0);
+};
+
+// ================= palm farm: park burns away, farm builds out of fire =================
+OrmeauGate.prototype._loadFarm = function () {
+    var self = this, p = this._portal;
+    var a = new pc.Asset('ormeauFarmSplat', 'gsplat', { url: this.farmUrl });
+    this.app.assets.add(a);
+    var e = new pc.Entity('OrmeauFarmSplat');
+    this.app.root.addChild(e);
+    this._farm = { entity: e, asset: a, ready: false };
+    var F = this._frame();
+    // as xrPortal places the farm in Ormeau Test: from the portal point at calibration (eye) height, turned with the portal
+    var py = p._lastPortalPos ? p._lastPortalPos.y : F.fy + 1.6;
+    var pyaw = p._lastPortalYaw !== undefined ? p._lastPortalYaw : Math.atan2(F.f.x, F.f.z) * pc.math.RAD_TO_DEG + 180;
+    e.setPosition(F.P.x, py + this.farmDrop, F.P.z);
+    e.setEulerAngles(0, pyaw + this.farmYaw, 0);
+    a.on('load', function () {
+        e.addComponent('gsplat', { asset: a, layers: [p.riverInsideLayer.id] });
+        if (typeof BURN_GLSL !== 'undefined' && e.gsplat.setWorkBufferModifier) {
+            e.gsplat.setWorkBufferModifier({ glsl: BURN_GLSL, wgsl: BURN_WGSL });
+            self._burnParams(e.gsplat, 1, 0.9, 1.2);           // fully burnt = invisible until the swap
+        }
+        e.gsplat.lodRangeMin = 5; e.gsplat.lodRangeMax = 5;
+        self._farm.ready = true;
+    });
+    this.app.assets.load(a);
+};
+
+OrmeauGate.prototype._burnParams = function (g, burn, freq, lift) {
+    g.setParameter('uBurn', burn);
+    g.setParameter('uBTime', this._time);
+    g.setParameter('uBFreq', freq);
+    g.setParameter('uBLift', lift);
+    g.setParameter('uBEdge', [this.burnColor.r, this.burnColor.g, this.burnColor.b]);
+};
+
+OrmeauGate.prototype._updateBurn = function () {
+    if (this._farmBurnT === undefined || this._burnDone) return;
+    var pk = this._park, fm = this._farm, hasBurn = typeof BURN_GLSL !== 'undefined';
+    if (pk && pk.entity.gsplat && hasBurn && !pk.burnOn) { pk.entity.gsplat.setWorkBufferModifier({ glsl: BURN_GLSL, wgsl: BURN_WGSL }); pk.burnOn = true; }
+    if (fm && fm.ready && fm.readyAt === undefined) fm.readyAt = this._time;
+    var aPark = pc.math.clamp((this._time - this._farmBurnT) / Math.max(this.crossfade, 0.5), 0, 1);
+    var aFarm = fm && fm.readyAt !== undefined ? pc.math.clamp((this._time - Math.max(fm.readyAt, this._farmBurnT)) / Math.max(this.crossfade, 0.5), 0, 1) : 0;
+    if (pk && pk.entity.gsplat && hasBurn) this._burnParams(pk.entity.gsplat, Math.min(1, aPark * 1.15), 0.9 * 6, 1.2 / 6);
+    if (fm && fm.ready && hasBurn) {
+        this._burnParams(fm.entity.gsplat, 1 - aFarm, 0.9, 1.2);
+        if (aFarm > 0) { fm.entity.gsplat.lodRangeMin = 0; fm.entity.gsplat.lodRangeMax = 5; }
+    }
+    // dogs walk off into the fire with the park
+    if (this._dogs) for (var i = 0; i < this._dogs.length; i++) { var v = 1 - aPark; this._dogs[i].holder.setLocalScale(v, v, v); if (v <= 0) this._dogs[i].holder.enabled = false; }
+    if (aPark >= 1 && (!fm || aFarm >= 1 || !hasBurn)) {
+        this._dropPark();
+        if (fm && fm.ready && fm.entity.gsplat) { try { fm.entity.gsplat.setWorkBufferModifier(null); } catch (e) { } fm.entity.gsplat.lodRangeMin = 0; }
+        if (this._dogs) for (var j = 0; j < this._dogs.length; j++) this._dogs[j].holder.destroy();
+        this._dogs = [];
+        if (this._gate) this._gate.enabled = false;            // the farm is all around you now
+        this._phase = 'farm';
+        this._inPark = true; this._stencilKey = null;   // no doorway any more: the farm is everywhere
+        this._burnDone = true;
+    }
+};
+
+// ================= update =================
+OrmeauGate.prototype.update = function (dt) {
+    try { this._update(Math.min(dt, 0.1)); } catch (e) {
+        if (this._err !== String(e)) { console.error('ormeauGate:', e); this._err = String(e); }
+    }
+};
+
+OrmeauGate.prototype._update = function (dt) {
+    this._time += dt;
+    this._ensureCamLayer();
+    var g = this.entity.script.gashSwap;
+    if (g && g.debugPanel) g.debugPanel = false;                // the status panel by the cube is gone for good
+    if (this._phase === 'start' && g && g._ended) this._toReturn();
+    if (this._phase === 'return') { this._keepLaganAway(); this._updateReturn(dt); }
+    if (this._gateOn) {
+        this._keepLaganAway();
+        this._placeGate();
+        if (this._phase === 'gate' || this._phase === 'park' || this._phase === 'farm' || this._choice === 'gate') this._updateCrossing();
+    }
+    this._updateArrows(dt);
+    this._updatePark(dt);
+    this._applyStencil();
+};
