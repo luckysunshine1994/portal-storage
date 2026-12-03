@@ -12,3 +12,13 @@ They follow the balcony door: after the Lagan and Gash story, you return to the 
 | `dog-labrador-puppy-park-30s.glb` | Labrador puppy, 30 s Cascadeur play (v3). Unchanged copy. | 0.61 MB | Downloads\ots_props_split\labrador_puppy_park_30s_v3.glb |
 
 Nothing existing in this repo was changed. Originals on the laptop were not changed.
+
+## Added later on 3 Dec 2026
+
+| File | What it is | Size | Source |
+|---|---|---|---|
+| `tree-cocoa.glb` | Cocoa tree for the palm farm (left of you), 4.5 m. White pods recoloured to the brown of the textured pod; textures 512 WebP. | 1.6 MB | `tayo__tayo__tree-bitterkola-standin-cocoa__cocoa-tree.glb`, Downloads\ots_props_split |
+| `tree-mango.glb` | Mango tree for the palm farm (right of you), 6 m. Coloured (bark, leaves, mangoes) and lightened from 156k to 70k points. | 1.9 MB | `tayo__tayo__tree-bitterkola-standin-mango__mango-tree.glb`, same folder |
+| `start-footprints.png` | Footprint mark on the floor (Katya's symbol in the glow colour). | 89 KB | Footprints_Inside_Bold_Circle.png from Katya |
+
+`scripts/gash-swap.js` here is a copy of Lagan Test's v15 (Lagan to Gash through dusk).
