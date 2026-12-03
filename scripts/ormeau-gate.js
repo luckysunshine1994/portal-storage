@@ -311,7 +311,7 @@ OrmeauGate.prototype._buildArrows = function () {
         var c = cv.getContext('2d'); c.fillStyle = '#23303a'; c.beginPath();
         if (dir > 0) { c.moveTo(44, 24); c.lineTo(96, 64); c.lineTo(44, 104); } else { c.moveTo(84, 24); c.lineTo(32, 64); c.lineTo(84, 104); }
         c.closePath(); c.fill();
-        var tex = new pc.Texture(self.app.graphicsDevice, { width: 128, height: 128 }); tex.setSource(cv);
+        var tex = new pc.Texture(self.app.graphicsDevice, { width: 128, height: 128, mipmaps: false }); tex.setSource(cv);
         var lm = new pc.StandardMaterial();
         lm.useLighting = false; lm.diffuse = new pc.Color(0, 0, 0); lm.emissive = new pc.Color(1, 1, 1);
         lm.emissiveMap = tex; lm.opacityMap = tex; lm.opacityMapChannel = 'a'; lm.blendType = pc.BLEND_NORMAL; lm.depthWrite = false; lm.update();
@@ -433,7 +433,7 @@ OrmeauGate.prototype._buildFootprints = function () {
     var mk = function (w, h, draw) {
         var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         draw(cv.getContext('2d'));
-        var tex = new pc.Texture(dev, { width: w, height: h }); tex.setSource(cv);
+        var tex = new pc.Texture(dev, { width: w, height: h, mipmaps: false }); tex.setSource(cv);
         var m = new pc.StandardMaterial();
         m.useLighting = false; m.diffuse = new pc.Color(0, 0, 0); m.emissive = new pc.Color(1, 1, 1);
         m.emissiveMap = tex; m.opacityMap = tex; m.opacityMapChannel = 'a';
