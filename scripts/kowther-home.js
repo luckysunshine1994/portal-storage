@@ -419,14 +419,15 @@ KowtherHome.prototype._towerMat = function (src) {
         '  vec3 c = texture2D(uTex, vUv).rgb;',
         '  float sh = 0.55 + 0.45 * max(dot(normalize(vN), normalize(vec3(0.3, 0.8, 0.4))), 0.0);',
         '  float edge = smoothstep(0.35, 0.0, uReveal - (vY - uFloor));',      // soft dark band at the rising edge
-        '  gl_FragColor = vec4(c * uDark * sh * (1.0 - edge * 0.7), 1.0);',
+        '  vec3 lin = c * uDark * sh * (1.0 - edge * 0.7);',
+        '  gl_FragColor = vec4(pow(lin, vec3(0.4545)), 1.0);',   // texture is read as linear: back to screen colours
         '}'
     ].join('\n');
     var m = new pc.ShaderMaterial({ uniqueName: 'kowtherTower', vertexGLSL: vs, fragmentGLSL: fs,
         attributes: { aPosition: pc.SEMANTIC_POSITION, aNormal: pc.SEMANTIC_NORMAL, aUv0: pc.SEMANTIC_TEXCOORD0 } });
     m.cull = pc.CULLFACE_NONE;
     m.setParameter('uTex', src.diffuseMap || this.app.graphicsDevice.whiteTexture || null);
-    m.setParameter('uDark', 0.55);
+    m.setParameter('uDark', 0.45);   // colours kept, darker: more of a shadow
     m.setParameter('uReveal', 0);
     m.update();
     return m;
