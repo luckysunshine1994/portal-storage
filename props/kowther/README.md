@@ -11,3 +11,9 @@ Used by `scripts/kowther-home.js` in Lagan Test (third doorway). All new files; 
 | `kowther-grocery-bag-white.glb` | Loaded grocery bag, made white-grey | Downloads\ots_props_split\kowther__kowther__bag-grocery__grocery-bag.glb |
 | `../../KowtherRoomDec2026Dark/kowther-room-dark.sog` | Dark room with curtains, darkened so only the curtain light and a hint of curtains remain; 122k of 500k splats kept | ...\Darkened Room with Curtains.spz |
 | `../../audio/Kowther_Home_edit_v2_4dec.mp3` | Kowther voice, 96 kbps mono copy | ...\Kowther_Home_edit_v2 4 dec.mp3 |
+
+## Darkening recipe for the room (kept here so it can be put back)
+`KowtherRoomDec2026Dark/kowther-room-dark.sog` was made from the original 500k-splat room (converted from the .spz with splat-transform) by changing each splat's colour only:
+brightness L = mean(r,g,b) of the base colour; new colour = colour x 0.85 x clamp((L - 0.12) / 0.7, 0, 1)^1.6; then every splat whose new brightness is under 0.008 is dropped (378k of 500k), so only the curtain light and a hint of the curtains are left.
+The dropped dark parts are replaced in the headset by a black sphere around you (kowther-home.js), so the gaps stay dark instead of showing your real room.
+`KowtherRoomDec2026Original/kowther-room-original.sog` is the same room, undarkened, all 500k splats (4 Dec 2026).
