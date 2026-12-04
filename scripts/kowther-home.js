@@ -90,7 +90,7 @@ KowtherHome.veilMaterial = function (name, col, blend) {
     var m = new pc.ShaderMaterial({
         uniqueName: 'khVeil',
         vertexGLSL: 'attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; void main() { gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }',
-        fragmentGLSL: 'precision mediump float; uniform vec3 uColor; uniform float uAlpha; void main() { gl_FragColor = vec4(uColor, uAlpha); }',
+        fragmentGLSL: 'precision highp float; uniform vec3 uColor; uniform float uAlpha; void main() { gl_FragColor = vec4(uColor, uAlpha); }',
         attributes: { aPosition: pc.SEMANTIC_POSITION }
     });
     m.blendType = blend; m.depthTest = false; m.depthWrite = false; m.cull = pc.CULLFACE_NONE;
