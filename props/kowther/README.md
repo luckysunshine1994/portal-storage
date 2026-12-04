@@ -17,3 +17,11 @@ Used by `scripts/kowther-home.js` in Lagan Test (third doorway). All new files; 
 brightness L = mean(r,g,b) of the base colour; new colour = colour x 0.85 x clamp((L - 0.12) / 0.7, 0, 1)^1.6; then every splat whose new brightness is under 0.008 is dropped (378k of 500k), so only the curtain light and a hint of the curtains are left.
 The dropped dark parts are replaced in the headset by a black sphere around you (kowther-home.js), so the gaps stay dark instead of showing your real room.
 `KowtherRoomDec2026Original/kowther-room-original.sog` is the same room, undarkened, all 500k splats (4 Dec 2026).
+
+## Added 4 Dec 2026 (evening)
+| File | What |
+|---|---|
+| `kowther-plywood-door.glb` | Just the plywood boards, blocking the doorway at first (from "just plywood door.glb") |
+| `kowther-home-wall.glb` | Brick wall with open doorway, no tunnel (from "home without plywood door.glb"); shown behind you once you are inside |
+| `curtains-1.jpg` ... `curtains-6.jpg` | Katya's six frames, curtains open -> swung shut, cropped to the curtain wall (wall corners to ceiling/floor) |
+| `../../KowtherRoomDec2026Original/kowther-room-open-300k.sog` | Original room with its own curtain wall removed (splats within 0.12 m of the wall plane) so the painted frames show there; 300k splats |

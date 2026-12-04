@@ -44,6 +44,9 @@ OrmeauGate.attributes.add('gateBrightness', { type: 'number', default: 0.35, tit
 OrmeauGate.attributes.add('crestScale', { type: 'number', default: 0.5, title: 'Crest width (m)' });
 OrmeauGate.attributes.add('crestHeight', { type: 'number', default: 1.5, title: 'Crest centre height (m)' });
 OrmeauGate.attributes.add('crestOut', { type: 'number', default: 0.34, title: 'Crest: distance in front of the gate centre line (m)' });
+OrmeauGate.attributes.add('arrowSide', { type: 'number', default: 0.5, title: 'Arrows: this far left / right of the footprint mark (m)' });
+OrmeauGate.attributes.add('arrowHeight', { type: 'number', default: 1.0, title: 'Arrows: height (m)' });
+OrmeauGate.attributes.add('chapterLabels', { type: 'boolean', default: true, title: 'Chapter 1 / 2 / 3 on the floor before the doorway' });
 OrmeauGate.attributes.add('arrows', { type: 'boolean', default: true, title: 'Arrow buttons to swap doorway (before a story starts)' });
 OrmeauGate.attributes.add('startDistance', { type: 'number', default: 2.1, title: 'At launch the door stands this far in front of you (m, ~3 steps)' });
 OrmeauGate.attributes.add('markDistance', { type: 'number', default: 1.4, title: 'Footprint mark: this far in front of the door/gate (m, ~2 steps)' });
@@ -400,8 +403,9 @@ OrmeauGate.prototype._updateArrows = function (dt) {
     var sun = this.entity.script.laganSunset, tips = (sun && sun._fingertips) ? sun._fingertips() : [];
     [this._arrowL, this._arrowR].forEach(function (b) {
         b.enabled = true;
-        var pos = F.P.clone().add(F.r.clone().mulScalar(b._dir * 1.0)).sub(F.f.clone().mulScalar(0.65));
-        pos.y = F.fy + 1.25;
+        // v4: right beside the footprint mark, within reach from where you start
+        var pos = F.S.clone().add(F.r.clone().mulScalar(b._dir * this.arrowSide)).sub(F.f.clone().mulScalar(0.1));
+        pos.y = F.fy + this.arrowHeight;
         b.setPosition(pos);
         b.lookAt(eye); b.rotateLocal(-90, 0, 0);
         b.setLocalScale(0.11, 0.025, 0.11);
@@ -551,7 +555,7 @@ OrmeauGate.prototype._setSign = function (l1, l2) {
     this._signText = key;
     var c = this._signCanvas.getContext('2d');
     c.clearRect(0, 0, 1024, 256);
-    c.fillStyle = 'rgba(14,18,22,0.88)';
+    c.fillStyle = '#1d2329';                       // v4: solid, so it reads over anything behind it
     c.beginPath(); if (c.roundRect) c.roundRect(8, 8, 1008, 240, 40); else c.rect(8, 8, 1008, 240); c.fill();
     c.fillStyle = '#ffe1a0'; c.font = '600 64px sans-serif'; c.textAlign = 'center';
     c.fillText(l1, 512, 108);
@@ -1137,6 +1141,46 @@ OrmeauGate.prototype._updateNext = function (dt) {
     }
 };
 
+// ================= Chapter 1 / 2 / 3 on the floor in front of the doorway =================
+OrmeauGate.prototype._updateChapter = function () {
+    var n = 0;
+    if (this.chapterLabels && this._portalReady()) {
+        if (this._phase === 'start' && !this._storyStarted()) n = this._choice === 'door' ? 1 : this._choice === 'gate' ? 2 : 3;
+        else if (this._phase === 'return') n = 2;
+        else if (this._phase === 'next') n = 3;
+        else if (this._phase === 'home') { var kh = this.entity.script.kowtherHome; n = kh && !kh._voiceOn ? 3 : 0; }
+        else if (this._phase === 'gate') n = 2;
+    }
+    if (!n) { if (this._chap) this._chap.enabled = false; return; }
+    if (!this._chap) {
+        var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256;
+        var tex = new pc.Texture(this.app.graphicsDevice, { width: 1024, height: 256, mipmaps: false });
+        var m = new pc.StandardMaterial();
+        m.useLighting = false; m.diffuse = new pc.Color(0, 0, 0); m.emissive = new pc.Color(1, 1, 1);
+        m.emissiveMap = tex; m.opacityMap = tex; m.opacityMapChannel = 'a';
+        m.blendType = pc.BLEND_NORMAL; m.depthWrite = false; m.cull = pc.CULLFACE_NONE; m.update();
+        var e = new pc.Entity('OrmeauChapterLabel');
+        e.addComponent('render', { type: 'plane', material: m, castShadows: false, layers: [this._layer.id] });
+        e.setLocalScale(0.9, 1, 0.225);
+        this.app.root.addChild(e);
+        this._chap = { e: e, cv: cv, tex: tex, n: 0 };
+    }
+    var C = this._chap;
+    if (C.n !== n) {
+        C.n = n;
+        var c = C.cv.getContext('2d');
+        c.clearRect(0, 0, 1024, 256);
+        c.fillStyle = '#ffe1a0'; c.font = '600 150px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('Chapter ' + n, 512, 132);
+        C.tex.setSource(C.cv);
+    }
+    var F = this._frame();
+    var pos = F.P.clone().sub(F.f.clone().mulScalar(this.markDistance * 0.5)); pos.y = F.fy + 0.012;
+    C.e.setPosition(pos);
+    C.e.setEulerAngles(0, F.yawFacingUser, 0);          // reads from where you stand
+    C.e.enabled = true;
+};
+
 // ================= update =================
 OrmeauGate.prototype.update = function (dt) {
     try { this._update(Math.min(dt, 0.1)); } catch (e) {
@@ -1162,5 +1206,6 @@ OrmeauGate.prototype._update = function (dt) {
     this._updateTrees(dt);
     this._updateFarmEnd();
     this._updateNext(dt);
+    this._updateChapter();
     this._applyStencil();
 };
