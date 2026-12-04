@@ -85,6 +85,20 @@ var KH_ROOM_WGSL = [
     '}'
 ].join('\n');
 
+// plain colour + alpha, alpha set per frame with setParameter('uAlpha') (StandardMaterial ignores that without update())
+KowtherHome.veilMaterial = function (name, col, blend) {
+    var m = new pc.ShaderMaterial({
+        uniqueName: 'khVeil',
+        vertexGLSL: 'attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; void main() { gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }',
+        fragmentGLSL: 'precision mediump float; uniform vec3 uColor; uniform float uAlpha; void main() { gl_FragColor = vec4(uColor, uAlpha); }',
+        attributes: { aPosition: pc.SEMANTIC_POSITION }
+    });
+    m.blendType = blend; m.depthTest = false; m.depthWrite = false; m.cull = pc.CULLFACE_NONE;
+    m.setParameter('uColor', col); m.setParameter('uAlpha', 0);
+    m.update();
+    return m;
+};
+
 KowtherHome.prototype.initialize = function () {
     var self = this;
     this._time = 0;
@@ -200,13 +214,19 @@ KowtherHome.prototype._buildHouse = function () {
         e.setLocalScale(S, S, S); e.setLocalPosition(0, -KH_DOOR.ground * S, KH_DOOR.tunnelShift * S);
         root.addChild(e); self._toProps(e, false); self._tunnel = e;
         e.enabled = self._state === 'open' || self._state === 'inside';
-        // the tunnel fades away as you walk through: one uniform, set per frame (material built once here)
-        self._tunnelMats = [];
-        e.findComponents('render').forEach(function (r) { r.meshInstances.forEach(function (mi) {
-            var m = mi.material; if (self._tunnelMats.indexOf(m) !== -1) return;
-            m.blendType = pc.BLEND_NORMAL; m.depthWrite = true; m.update(); self._tunnelMats.push(m);
-        }); });
+
     });
+    // the dark inside of the tunnel: a black box behind the doorway, shown once the plywood has gone
+    var bm = KowtherHome.veilMaterial('khTunnelDark', [0.005, 0.005, 0.008], pc.BLEND_NORMAL);
+    bm.setParameter('uAlpha', 1); bm.depthTest = true; bm.update();
+    var depthT = -KH_DOOR.tunnelBack * S + 0.1, wT = KH_DOOR.halfW * 2 * S + 0.12, hT = (KH_DOOR.top - KH_DOOR.ground) * S + 0.1;
+    var box = new pc.Entity('KowtherTunnelDark');
+    box.addComponent('render', { type: 'box', material: bm, castShadows: false, layers: [this._props.id] });
+    box.setLocalScale(wT, hT, depthT);
+    box.setLocalPosition(0, hT / 2, -depthT / 2 + 0.02);
+    box.enabled = false;
+    root.addChild(box);
+    this._tunnelDark = box;
     // A4 note, taped on the plywood
     var cv = document.createElement('canvas'); cv.width = 420; cv.height = 594;
     var c = cv.getContext('2d');
@@ -253,6 +273,7 @@ KowtherHome.prototype._openDoor = function () {
     if (this._plywood) this._plywood.enabled = false;
     if (this._note) this._note.enabled = false;
     if (this._tunnel) this._tunnel.enabled = true;
+    if (this._tunnelDark) this._tunnelDark.enabled = true;
     this._loadRoom();                                           // download now, show only once you are inside
     this._au.preload = 'auto'; this._au.load();
 };
@@ -301,9 +322,7 @@ KowtherHome.prototype._loadRoom = function () {
     this._backLayer = mkLayer('KowtherBack', true);
     this._veilLayer = mkLayer('KowtherVeil', false);
     var sphere = function (name, layer, col, blend) {
-        var m = new pc.StandardMaterial();
-        m.useLighting = false; m.diffuse = new pc.Color(0, 0, 0); m.emissive = new pc.Color(col[0], col[1], col[2]);
-        m.blendType = blend; m.opacity = 1; m.depthTest = false; m.depthWrite = false; m.cull = pc.CULLFACE_NONE; m.update();
+        var m = KowtherHome.veilMaterial(name, col, blend);
         var s = new pc.Entity(name);
         s.addComponent('render', { type: 'sphere', material: m, castShadows: false, layers: [layer.id] });
         s.setLocalScale(30, 30, 30);
@@ -313,6 +332,7 @@ KowtherHome.prototype._loadRoom = function () {
         return { e: s, m: m };
     };
     this._back = sphere('KowtherDark', this._backLayer, [0.004, 0.004, 0.006], pc.BLEND_NORMAL);
+    this._back.m.setParameter('uAlpha', 1);
     this._white = sphere('KowtherWhite', this._veilLayer, [1, 1, 1], pc.BLEND_NORMAL);
     this._blue = sphere('KowtherBlue', this._veilLayer, [0.15, 0.35, 1.0], pc.BLEND_ADDITIVEALPHA);
 };
@@ -628,13 +648,11 @@ KowtherHome.prototype._update = function (dt) {
     }
     var eye = this.entity.getPosition();
     if (this._back) { this._back.e.enabled = this._inside && !this._ended; this._back.e.setPosition(eye); }
-    // tunnel fades as you walk through it
-    if (this._tunnel && this._tunnelMats && this._state === 'inside') {
+    // the house (tunnel) goes once you are most of the way through it: dark tunnel into the dark room
+    if (this._house && this._state === 'inside') {
         var F = this._frame(), depth = eye.clone().sub(F.P).dot(F.f), len = -KH_DOOR.tunnelBack * this.houseScale;
-        var op = 1 - pc.math.clamp((depth - 0.25) / Math.max(len - 0.25, 0.3), 0, 1);
-        if (!this._inside) op = 1;
-        for (var i = 0; i < this._tunnelMats.length; i++) this._tunnelMats[i].setParameter('material_opacity', op);
-        if (this._house) this._house.enabled = op > 0.01;
+        var keep = !this._inside || depth < len * 0.7;
+        if (this._house.enabled !== keep && !this._ended) this._house.enabled = keep;
     }
     var vt = this._vt();
     if (vt >= 0) this._story(dt, vt);
@@ -715,11 +733,11 @@ KowtherHome.prototype._story = function (dt, vt) {
         var eye = this.entity.getPosition();
         this._white.e.enabled = white > 0.001 && this._inside;
         this._white.e.setPosition(eye);
-        this._white.m.setParameter('material_opacity', white);
+        this._white.m.setParameter('uAlpha', white);
         this._blue.e.enabled = flash > 0.001 && this._inside;
         this._blue.e.setPosition(eye);
-        this._blue.m.setParameter('material_opacity', flash * 0.32);
+        this._blue.m.setParameter('uAlpha', flash * 0.32);
         if (this._back) this._back.e.enabled = this._inside && !this._ended && fade < 1;
-        if (fade > 0 && this._back) this._back.m.setParameter('material_opacity', 1 - fade);
+        if (fade > 0 && this._back) this._back.m.setParameter('uAlpha', 1 - fade);
     }
 };

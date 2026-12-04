@@ -579,12 +579,12 @@ OrmeauGate.prototype._updateMark = function (dt) {
             this._markRegT = this._time;
             this._tintMark(this.markOnColor);
         }
-        this._signMat.setParameter('material_opacity', 1);
         this._sign.enabled = true;
         return false;
     }
     var k = pc.math.clamp((this._time - this._markRegT) / 0.5, 0, 1);
-    this._signMat.setParameter('material_opacity', 1 - k);
+    var sc = 1 - k;                                              // sign shrinks away first
+    this._sign.setLocalScale(0.6 * Math.max(sc, 0.001), 1, 0.15 * Math.max(sc, 0.001));
     if (k >= 1) this._sign.enabled = false;
     if (this._time - this._markRegT >= 0.7 && !this._markFired) { this._markFired = true; return true; }
     return false;
@@ -601,7 +601,7 @@ OrmeauGate.prototype._resetMark = function () {
     this._markRegT = undefined; this._markFired = false; this._onSpot = 0;
     this._buildFootprints();
     this._feet.enabled = true;
-    if (this._sign) this._sign.enabled = true;
+    if (this._sign) { this._sign.enabled = true; this._sign.setLocalScale(0.6, 1, 0.15); }
     this._tintMark(this.markColor);
 };
 

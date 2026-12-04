@@ -1,4 +1,5 @@
 // gash-swap.js v15  (Open to Stay - Hasna chapter)  3 Dec 2026
+// v17: dusk veil drawn with its own small shader (the v15 one stayed invisible).
 // v16: Lagan's sky is left alone until Lagan has gone; Gash's sky then moves evenly to the sunset moment (skySunriseAt)
 //      and runs its normal course after (second sunset cue ignored).
 // v15: Lagan -> Gash changes through dusk (Lagan dims to near-dark, then Gash fades up; never both at once);
@@ -1129,9 +1130,15 @@ GashSwap.prototype._updateDusk = function () {
         layers.insertTransparent(L, layers.getTransparentIndex(after) + 1);
         var cam = this.entity.camera;
         if (cam.layers.indexOf(L.id) === -1) cam.layers = cam.layers.concat([L.id]);
-        var m = new pc.StandardMaterial();
-        m.useLighting = false; m.diffuse = new pc.Color(0, 0, 0); m.emissive = new pc.Color(0.012, 0.014, 0.03);
-        m.blendType = pc.BLEND_NORMAL; m.opacity = 0; m.depthTest = false; m.depthWrite = false; m.cull = pc.CULLFACE_NONE;
+        // v17: own tiny shader, so its alpha can change per frame with setParameter alone
+        var m = new pc.ShaderMaterial({
+            uniqueName: 'gashDusk',
+            vertexGLSL: 'attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; void main() { gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }',
+            fragmentGLSL: 'precision mediump float; uniform float uAlpha; void main() { gl_FragColor = vec4(0.012, 0.014, 0.03, uAlpha); }',
+            attributes: { aPosition: pc.SEMANTIC_POSITION }
+        });
+        m.blendType = pc.BLEND_NORMAL; m.depthTest = false; m.depthWrite = false; m.cull = pc.CULLFACE_NONE;
+        m.setParameter('uAlpha', 0);
         m.update();
         var e = new pc.Entity('GashDuskVeil');
         e.addComponent('render', { type: 'sphere', material: m, castShadows: false, receiveShadows: false, layers: [L.id] });
@@ -1146,7 +1153,7 @@ GashSwap.prototype._updateDusk = function () {
     }
     v.e.setPosition(this.entity.getPosition());
     v.e.setLocalScale(60, 60, 60);
-    v.m.setParameter('material_opacity', k * this.duskDepth);   // uniform only: never rebuild the material per frame
+    v.m.setParameter('uAlpha', k * this.duskDepth);              // uniform only: never rebuild the material per frame
     v.e.enabled = k > 0.001;
     if (this._faded && k <= 0) { v.e.destroy(); this._veil = 'done'; }
 };
