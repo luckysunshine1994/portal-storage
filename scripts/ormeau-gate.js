@@ -1,4 +1,9 @@
-// ormeau-gate.js v2  (Open to Stay - Tayo chapter, Lagan Test)  3 Dec 2026
+// ormeau-gate.js v3  (Open to Stay - Tayo chapter, Lagan Test)  4 Dec 2026
+// v3: park entered on the road beside the bench (not facing it); dogs kept on the road and come and go as white
+//     ghost particles; picnic basket on the bench at "picnic"; four cocoa trees around you in the farm; when the farm
+//     voice ends the farm dissolves in light green and the footprints come back for the next story (Kowther's home).
+//     Footprint mark turns green when it has you, the sign goes first, then the doorway opens. Arrows cycle 3 doorways.
+//     Needs ots-fx.js (particles) in the project.
 // v2: you start 3 steps from the door; a footprint mark 2 steps in front of it replaces the green cube (step on it
 //     to start Lagan; the same mark is the return spot for the gate). Robin closer to the bench and turned 90 deg,
 //     dogs 10 s earlier, mango + cocoa trees grow either side of you in the palm farm.
@@ -31,8 +36,8 @@ OrmeauGate.attributes.add('volume', { type: 'number', default: 1, min: 0, max: 1
 OrmeauGate.attributes.add('gateUrl', { type: 'string', default: OG_GH + 'props/tayo/park-gate.glb', title: 'Gate model' });
 OrmeauGate.attributes.add('crestUrl', { type: 'string', default: OG_GH + 'props/tayo/park-gate-seahorse-crest.glb', title: 'Seahorse crest model' });
 OrmeauGate.attributes.add('robinUrl', { type: 'string', default: OG_GH + 'props/tayo/robin-rigged.glb', title: 'Robin model (rigged)' });
-OrmeauGate.attributes.add('collieUrl', { type: 'string', default: OG_GH + 'props/tayo/dog-bordercollie-park-30s.glb', title: 'Dog 1 (Cascadeur)' });
-OrmeauGate.attributes.add('puppyUrl', { type: 'string', default: OG_GH + 'props/tayo/dog-labrador-puppy-park-30s.glb', title: 'Dog 2 (Cascadeur)' });
+OrmeauGate.attributes.add('collieUrl', { type: 'string', default: OG_GH + 'props/tayo/dog-bordercollie-road-30s.glb', title: 'Dog 1 (Cascadeur, re-mapped onto the road)' });
+OrmeauGate.attributes.add('puppyUrl', { type: 'string', default: OG_GH + 'props/tayo/dog-labrador-puppy-road-30s.glb', title: 'Dog 2 (Cascadeur, re-mapped onto the road)' });
 // gate
 OrmeauGate.attributes.add('gateScale', { type: 'number', default: 3.6, title: 'Gate size (3.6 = 3.6 m wide, arch opening 1.45 x 2.1 m)' });
 OrmeauGate.attributes.add('gateBrightness', { type: 'number', default: 0.35, title: 'Gate: self-light (stone stays readable in a dark room)' });
@@ -42,7 +47,9 @@ OrmeauGate.attributes.add('crestOut', { type: 'number', default: 0.34, title: 'C
 OrmeauGate.attributes.add('arrows', { type: 'boolean', default: true, title: 'Arrow buttons to swap doorway (before a story starts)' });
 OrmeauGate.attributes.add('startDistance', { type: 'number', default: 2.1, title: 'At launch the door stands this far in front of you (m, ~3 steps)' });
 OrmeauGate.attributes.add('markDistance', { type: 'number', default: 1.4, title: 'Footprint mark: this far in front of the door/gate (m, ~2 steps)' });
-OrmeauGate.attributes.add('markUrl', { type: 'string', default: OG_GH + 'props/tayo/start-footprints.png', title: 'Footprint mark picture' });
+OrmeauGate.attributes.add('markUrl', { type: 'string', default: OG_GH + 'props/tayo/start-footprints-white.png', title: 'Footprint mark picture (white, tinted in code)' });
+OrmeauGate.attributes.add('markColor', { type: 'rgb', default: [1, 0.84, 0.47], title: 'Footprint mark colour' });
+OrmeauGate.attributes.add('markOnColor', { type: 'rgb', default: [0.45, 1, 0.55], title: 'Footprint mark colour once it has you' });
 OrmeauGate.attributes.add('footprintRadius', { type: 'number', default: 0.3, title: 'Start position: counts as standing on it within (m)' });
 // park placement (Ormeau Test values; start spot = on the path 1 m in front of the bench, facing it)
 OrmeauGate.attributes.add('parkTiltX', { type: 'number', default: -11, title: 'Park tilt X' });
@@ -50,7 +57,8 @@ OrmeauGate.attributes.add('parkTiltZ', { type: 'number', default: 185.25, title:
 OrmeauGate.attributes.add('parkScale', { type: 'number', default: 1.8, title: 'Park scale' });
 OrmeauGate.attributes.add('parkSpotAhead', { type: 'number', default: 0.8, title: 'Start spot lands this far beyond the gate (m)' });
 OrmeauGate.attributes.add('parkDrop', { type: 'number', default: 0, title: 'Park: lower by (m)' });
-OrmeauGate.attributes.add('benchDistance', { type: 'number', default: 1.0, title: 'Start spot: distance in front of the bench (m)' });
+OrmeauGate.attributes.add('parkEntry', { type: 'vec2', default: [-1.8, 3.2], title: 'Park entry spot from the bench: [m along the bench (+ = its left end as you face it), m out in front] (on the road)' });
+OrmeauGate.attributes.add('parkFace', { type: 'vec2', default: [0.857, -0.514], title: 'Facing on entry, in the same bench frame (along the road, bench ahead on your right)' });
 OrmeauGate.attributes.add('bench', { type: 'vec3', default: [1.5292, 0.7838, 0.1432], title: 'Bench (ground under the seat), scan coords' });
 OrmeauGate.attributes.add('benchFront', { type: 'vec3', default: [-0.4719, 0.2098, -0.8563], title: 'Bench front direction, scan coords' });
 OrmeauGate.attributes.add('openDelay', { type: 'number', default: 1.2, title: 'Full park detail this many s after you step through' });
@@ -58,22 +66,28 @@ OrmeauGate.attributes.add('openDelay', { type: 'number', default: 1.2, title: 'F
 OrmeauGate.attributes.add('robinAt', { type: 'number', default: 2, title: 'Robin appears at (s into voice 1)' });
 OrmeauGate.attributes.add('robinShowFor', { type: 'number', default: 30, title: 'Robin stays for (s)' });
 OrmeauGate.attributes.add('robinSize', { type: 'number', default: 0.14, title: 'Robin length beak to tail (m)' });
-OrmeauGate.attributes.add('robinHeight', { type: 'number', default: 0.84, title: 'Robin: height above the ground under the bench (m)' });
+OrmeauGate.attributes.add('robinHeight', { type: 'number', default: 0.79, title: 'Robin: height above the ground under the bench (m)' });
 OrmeauGate.attributes.add('robinBack', { type: 'number', default: -0.16, title: 'Robin: behind the seat front, on the backrest (m)' });
 OrmeauGate.attributes.add('robinSide', { type: 'number', default: 0.35, title: 'Robin: along the bench, + = your right (m)' });
+OrmeauGate.attributes.add('robinForward', { type: 'number', default: 0.15, title: 'Robin: moved this far the way it faces (m)' });
 OrmeauGate.attributes.add('robinTurn', { type: 'number', default: -55, title: 'Robin: body turned from facing you (deg, + = anticlockwise from above)' });
 // dogs
 OrmeauGate.attributes.add('dogsAt', { type: 'number', default: 21, title: 'Dogs appear at (s into voice 1; Tayo mentions them at 0:31)' });
-OrmeauGate.attributes.add('collieSpot', { type: 'vec2', default: [-5, 1.5], title: 'Collie path start: [m to your right, m ahead] from the start spot' });
-OrmeauGate.attributes.add('puppySpot', { type: 'vec2', default: [-3, 0.5], title: 'Puppy path start: [m to your right, m ahead]' });
-OrmeauGate.attributes.add('dogTurn', { type: 'number', default: 180, title: 'Turn both dog paths (deg; 180 = they roam the flat path on your side of the bench, not the slope behind it)' });
+OrmeauGate.attributes.add('dogsAhead', { type: 'number', default: 1.5, title: 'Dogs: closest they come, ahead of you along the road (m)' });
+OrmeauGate.attributes.add('collieSide', { type: 'number', default: -0.5, title: 'Collie: across the road (m, + = right)' });
+OrmeauGate.attributes.add('puppySide', { type: 'number', default: 0.6, title: 'Puppy: across the road (m, + = right)' });
+// picnic basket
+OrmeauGate.attributes.add('basketUrl', { type: 'string', default: OG_GH + 'props/tayo/picnic-basket-a.sog', title: 'Picnic basket (small splat)' });
+OrmeauGate.attributes.add('basketAt', { type: 'number', default: 23, title: 'Basket appears at (s into voice 1, "during the picnic")' });
+OrmeauGate.attributes.add('basketFor', { type: 'number', default: 15, title: 'Basket stays for (s)' });
+OrmeauGate.attributes.add('basketSpot', { type: 'vec3', default: [0.2, 0.5, -0.25], title: 'Basket on the bench: [m along (+ = left end as you face it), m up, m back]' });
 // trees in the palm farm
-OrmeauGate.attributes.add('cocoaUrl', { type: 'string', default: OG_GH + 'props/tayo/tree-cocoa.glb', title: 'Cocoa tree (left)' });
-OrmeauGate.attributes.add('mangoUrl', { type: 'string', default: OG_GH + 'props/tayo/tree-mango-v2.glb', title: 'Mango tree (right)' });
+OrmeauGate.attributes.add('cocoaUrl', { type: 'string', default: OG_GH + 'props/tayo/tree-cocoa.glb', title: 'Cocoa tree (four of them around you)' });
 OrmeauGate.attributes.add('treesAt', { type: 'number', default: 38, title: 'Trees grow in at (s into voice 2, when he talks about crops)' });
-OrmeauGate.attributes.add('treeSide', { type: 'number', default: 3.2, title: 'Trees: this far to your left / right (m)' });
-OrmeauGate.attributes.add('treeAhead', { type: 'number', default: 1.5, title: 'Trees: this far ahead of the park start spot (m)' });
+OrmeauGate.attributes.add('treeRadius', { type: 'number', default: 3.4, title: 'Trees: distance from you (m)' });
 OrmeauGate.attributes.add('treeGrow', { type: 'number', default: 4, title: 'Trees grow in over (s)' });
+OrmeauGate.attributes.add('farmEndColor', { type: 'rgb', default: [0.72, 0.95, 0.6], title: 'Farm dissolves in this colour when voice 2 ends' });
+OrmeauGate.attributes.add('farmEndTime', { type: 'number', default: 5, title: 'Farm dissolve (s)' });
 // palm farm (Ormeau Test values)
 OrmeauGate.attributes.add('burnBeforeEnd', { type: 'number', default: 7, title: 'Park burns away this many s before voice 1 ends' });
 OrmeauGate.attributes.add('crossfade', { type: 'number', default: 5, title: 'Park -> farm burn (s)' });
@@ -123,7 +137,7 @@ OrmeauGate.prototype.initialize = function () {
         if (self.app.xr && self.app.xr.active) return;
         var k = e.key;
         if (k === 'g' || k === 'G') { self._toReturn(); self._toGate(); }
-        else if (k === ']' || k === '[') self._swapChoice();
+        else if (k === ']' || k === '[') self._swapChoice(k === ']' ? 1 : -1);
         else if (k === 'p' || k === 'P') { self._inPark = !self._inPark; if (self._inPark && self._phase === 'gate') self._enterPark(); }
     };
     window.addEventListener('keydown', this._onKey);
@@ -165,7 +179,7 @@ OrmeauGate.prototype.postInitialize = function () {
     // the green cube does nothing while the gate is up (it would start the Lagan story)
     var orig = p._onActivationButtonPressed;
     p._onActivationButtonPressed = function () {
-        if (self._phase !== 'start' || self._choice === 'gate') return;
+        if (self._phase !== 'start' || self._choice !== 'door') return;
         return orig.apply(this, arguments);
     };
     // the green cube is replaced by the footprint mark: out of sight and out of reach
@@ -393,7 +407,7 @@ OrmeauGate.prototype._updateArrows = function (dt) {
         b.setLocalScale(0.11, 0.025, 0.11);
         if (this._arrowCool <= 0) {
             for (var i = 0; i < tips.length; i++) {
-                if (tips[i].distance(pos) < 0.08) { this._arrowCool = 1.2; this._swapChoice(); break; }
+                if (tips[i].distance(pos) < 0.08) { this._arrowCool = 1.2; this._swapChoice(b._dir); break; }
             }
         }
     }, this);
@@ -410,18 +424,31 @@ OrmeauGate.prototype._storyStarted = function () {
     return !!((g && g._started) || this._v1On);
 };
 
-OrmeauGate.prototype._swapChoice = function () {
+OrmeauGate.prototype._swapChoice = function (dir) {
     if (this._phase !== 'start' || this._storyStarted()) return;
-    if (this._choice === 'door') { this._choice = 'gate'; this._showGate(true); }
-    else { this._choice = 'door'; this._showGate(false); this._dropPark(); }
+    var kh = this.entity.script.kowtherHome;
+    var list = ['door', 'gate'];
+    if (kh && kh.openDoorway) list.push('home');
+    var i = list.indexOf(this._choice);
+    var next = list[(i + (dir < 0 ? list.length - 1 : 1)) % list.length];
+    // leave the current doorway
+    if (this._choice === 'gate') { this._showGate(false); this._dropPark(); }
+    if (this._choice === 'home' && kh) kh.openDoorway(false);
+    this._choice = next;
+    // and open the next one
+    if (next === 'gate') this._showGate(true);
+    else if (next === 'home') { this._showGate(true, true); kh.openDoorway(true); }
+    else this._showGate(false);
 };
 
 // ================= doorway: balcony door <-> gate =================
-OrmeauGate.prototype._showGate = function (on) {
+// noGate: hide the balcony door and Lagan's things only (another doorway, Kowther's home, takes the place)
+OrmeauGate.prototype._showGate = function (on, noGate) {
     var p = this._portal, sun = this.entity.script.laganSunset;
     if (sun) sun.balconyDoor = !on;
     if (p && p.maskPlane && p.maskPlane.render) p.maskPlane.render.enabled = !on;
-    if (on) { this._buildGate(); this._placeGate(); this._gate.enabled = true; this._loadPark(); }
+    if (on && noGate) { if (this._gate) this._gate.enabled = false; }
+    else if (on) { this._buildGate(); this._placeGate(); this._gate.enabled = true; this._loadPark(); }
     else { if (this._gate) this._gate.enabled = false; this._restoreLagan(); }
     this._gateOn = on;
 };
@@ -463,7 +490,7 @@ OrmeauGate.prototype._toReturn = function () {
     this._phase = 'return';
     this._freeGash();
     this._loadPark();                 // download while you walk back; nothing shows until the gate's mask is up
-    this._buildFootprints();
+    this._resetMark();
 };
 
 // Gash is gone (evaporated): free its memory before the park comes in
@@ -490,10 +517,13 @@ OrmeauGate.prototype._buildFootprints = function () {
     // floor: the footprint mark (Katya's symbol, glow colour), toes towards the doorway
     var floorMat = unlit(null);
     floorMat.opacity = 0; floorMat.update();
+    this._feetMat = floorMat;
     var ta = new pc.Asset('ormeauFootprintsTex', 'texture', { url: this.markUrl }, { mipmaps: true });
     ta.on('load', function () {
         floorMat.emissiveMap = ta.resource; floorMat.opacityMap = ta.resource; floorMat.opacityMapChannel = 'a';
-        floorMat.opacity = 1; floorMat.update();
+        floorMat.opacity = 1;
+        floorMat.emissive = new pc.Color(self.markColor.r, self.markColor.g, self.markColor.b);
+        floorMat.update();
     });
     ta.on('error', function (err) { console.error('ormeauGate: footprint picture failed: ' + err); });
     this.app.assets.add(ta); this.app.assets.load(ta);
@@ -506,7 +536,8 @@ OrmeauGate.prototype._buildFootprints = function () {
     var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256;
     var tex = new pc.Texture(dev, { width: 1024, height: 256, mipmaps: false });
     var sg = new pc.Entity('sign');
-    sg.addComponent('render', { type: 'plane', material: unlit(tex), castShadows: false, layers: [this._layer.id] });
+    this._signMat = unlit(tex);
+    sg.addComponent('render', { type: 'plane', material: this._signMat, castShadows: false, layers: [this._layer.id] });
     sg.setLocalScale(0.6, 1, 0.15);
     root.addChild(sg);
     this.app.root.addChild(root);
@@ -520,7 +551,7 @@ OrmeauGate.prototype._setSign = function (l1, l2) {
     this._signText = key;
     var c = this._signCanvas.getContext('2d');
     c.clearRect(0, 0, 1024, 256);
-    c.fillStyle = 'rgba(16,20,24,0.78)';
+    c.fillStyle = 'rgba(14,18,22,0.88)';
     c.beginPath(); if (c.roundRect) c.roundRect(8, 8, 1008, 240, 40); else c.rect(8, 8, 1008, 240); c.fill();
     c.fillStyle = '#ffe1a0'; c.font = '600 64px sans-serif'; c.textAlign = 'center';
     c.fillText(l1, 512, 108);
@@ -534,18 +565,48 @@ OrmeauGate.prototype._updateMark = function (dt) {
     var F = this._frame(), eye = this.entity.getPosition();
     this._feet.setPosition(F.S);
     this._feet.setEulerAngles(0, F.yawFacingUser, 0);   // toes point at the doorway
-    var pulse = 1 + 0.04 * Math.sin(this._time * 3);
+    var reg = this._markRegT !== undefined;
+    var pulse = reg ? 1.06 : 1 + 0.04 * Math.sin(this._time * 3);
     this._feetPlane.setLocalScale(0.62 * pulse, 1, 0.62 * pulse);
     var sp = F.S.clone(); sp.y = F.fy + 1.35;
     this._sign.setPosition(sp);
     this._sign.lookAt(eye); this._sign.rotateLocal(-90, 0, 0); this._sign.rotateLocal(0, 180, 0);
-    var d = Math.hypot(eye.x - F.S.x, eye.z - F.S.z);
-    this._onSpot = d < this.footprintRadius ? (this._onSpot || 0) + dt : 0;
-    return this._onSpot > 0.6;
+    if (!reg) {
+        var d = Math.hypot(eye.x - F.S.x, eye.z - F.S.z);
+        this._onSpot = d < this.footprintRadius ? (this._onSpot || 0) + dt : 0;
+        if (this._onSpot > 0.6) {
+            // v3: it has you: footprints turn green, the sign goes first, then the doorway acts
+            this._markRegT = this._time;
+            this._tintMark(this.markOnColor);
+        }
+        this._signMat.setParameter('material_opacity', 1);
+        this._sign.enabled = true;
+        return false;
+    }
+    var k = pc.math.clamp((this._time - this._markRegT) / 0.5, 0, 1);
+    this._signMat.setParameter('material_opacity', 1 - k);
+    if (k >= 1) this._sign.enabled = false;
+    if (this._time - this._markRegT >= 0.7 && !this._markFired) { this._markFired = true; return true; }
+    return false;
+};
+
+OrmeauGate.prototype._tintMark = function (c) {
+    if (!this._feetMat || !this._feetMat.emissiveMap) return;
+    this._feetMat.emissive = new pc.Color(c.r, c.g, c.b);
+    this._feetMat.update();
+};
+
+// show the mark again, waiting for you
+OrmeauGate.prototype._resetMark = function () {
+    this._markRegT = undefined; this._markFired = false; this._onSpot = 0;
+    this._buildFootprints();
+    this._feet.enabled = true;
+    if (this._sign) this._sign.enabled = true;
+    this._tintMark(this.markColor);
 };
 
 OrmeauGate.prototype._updateReturn = function (dt) {
-    this._setSign('Please return to the', 'start position');
+    this._setSign('Stand here for', 'the next story');
     if (this._updateMark(dt)) this._toGate();
 };
 
@@ -553,13 +614,12 @@ OrmeauGate.prototype._updateReturn = function (dt) {
 OrmeauGate.prototype._updateStartMark = function (dt) {
     var want = this._phase === 'start' && this._choice === 'door' && this._portalReady() && !this._storyStarted() && !this._markUsed;
     if (!want) { if (this._feet && this._phase === 'start') this._feet.enabled = false; return; }
-    this._buildFootprints();
+    if (!this._startShown) { this._startShown = true; this._resetMark(); }
     this._feet.enabled = true;
     this._setSign('Step onto the footprints', 'to begin');
     if (this._updateMark(dt)) {
         this._markUsed = true;
         this._feet.enabled = false;
-        this._onSpot = 0;
         var p = this._portal;
         if (p && p._onActivationButtonPressed) p._onActivationButtonPressed();   // same as touching the cube
     }
@@ -615,23 +675,33 @@ OrmeauGate.prototype._placePark = function () {
     e.setPosition(F.P);
     e.setRotation(new pc.Quat().setFromEulerAngles(this.parkTiltX, 0, this.parkTiltZ));
     var fr = new pc.Vec3(this.benchFront.x, this.benchFront.y, this.benchFront.z).normalize();
-    var faceW = e.getWorldTransform().transformVector(fr.clone().mulScalar(-1)); faceW.y = 0;
-    if (faceW.lengthSq() > 1e-8) {
-        var turn = (Math.atan2(F.f.x, F.f.z) - Math.atan2(faceW.x, faceW.z)) * pc.math.RAD_TO_DEG;
-        e.setRotation(new pc.Quat().mul2(new pc.Quat().setFromAxisAngle(pc.Vec3.UP, turn), e.getRotation()));
-    }
-    var d = this.benchDistance / Math.max(sc, 1e-3);
-    var spot = new pc.Vec3(this.bench.x + fr.x * d, this.bench.y + fr.y * d, this.bench.z + fr.z * d);
-    var spotW = e.getWorldTransform().transformPoint(spot);
-    var target = F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead)); target.y = F.fy - this.parkDrop;
-    e.setPosition(e.getPosition().clone().add(target.sub(spotW)));
+    var self = this;
+    // bench frame in the world: fw = out of the bench towards the road, r = along the bench
+    var frame = function () {
+        var wt = e.getWorldTransform();
+        var fw = wt.transformVector(fr); fw.y = 0; fw.normalize();
+        var r = new pc.Vec3().cross(fw, pc.Vec3.UP).normalize();
+        var b = wt.transformPoint(new pc.Vec3(self.bench.x, self.bench.y, self.bench.z));
+        return { fw: fw, r: r, b: b };
+    };
+    // v3: turn (vertical only) so you face along the road, then put the entry spot on your floor beyond the gate
+    var B = frame();
+    var faceW = B.r.clone().mulScalar(this.parkFace.x).add(B.fw.clone().mulScalar(this.parkFace.y));
+    var turn = (Math.atan2(F.f.x, F.f.z) - Math.atan2(faceW.x, faceW.z)) * pc.math.RAD_TO_DEG;
+    e.setRotation(new pc.Quat().mul2(new pc.Quat().setFromAxisAngle(pc.Vec3.UP, turn), e.getRotation()));
+    B = frame();
+    var spotW = B.b.clone().add(B.r.clone().mulScalar(this.parkEntry.x)).add(B.fw.clone().mulScalar(this.parkEntry.y));
+    var target = F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead));
+    target.y = spotW.y - (B.b.y - (F.fy - this.parkDrop));        // bench ground level on your floor
+    var shift = new pc.Vec3(target.x - spotW.x, (F.fy - this.parkDrop) - B.b.y, target.z - spotW.z);
+    e.setPosition(e.getPosition().clone().add(shift));
     pk.placedAt = F.P.clone();
-    // bench in the world, for the robin
-    var wt = e.getWorldTransform();
-    pk.benchW = wt.transformPoint(new pc.Vec3(this.bench.x, this.bench.y, this.bench.z));
-    var fw = wt.transformVector(fr); fw.y = 0; fw.normalize();
-    pk.benchFrontW = fw;
+    B = frame();
+    pk.benchW = B.b;
+    pk.benchFrontW = B.fw;
+    pk.benchAlongW = B.r;
     pk.spotW = F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead)); pk.spotW.y = F.fy;
+    pk.roadDir = F.f.clone();                                     // you face along the road
     this._spotW = pk.spotW.clone();
 };
 
@@ -644,6 +714,7 @@ OrmeauGate.prototype._applyStencil = function () {
     if (key === this._stencilKey) return;
     this._stencilKey = key;
     var st = through ? p.portalOnlyStencil : p.outsidePortalStencil;
+    this._propStencil = st;
     for (var i = 0; i < this._mats.length; i++) {
         var m = this._mats[i];
         m.depthTest = false; m.depthWrite = false;
@@ -705,9 +776,11 @@ OrmeauGate.prototype._updatePark = function (dt) {
     if (this._robin) this._updateRobin(dt, t);
     // dogs
     if (!this._dogs && t >= this.dogsAt) this._spawnDogs();
+    this._updateDogs();
+    this._updateBasket(t);
     // park -> farm
     var burnAt = this._v1Length() - this.burnBeforeEnd;
-    if (!this._farm && t >= burnAt - 8) this._loadFarm();
+    if (!this._farmLoaded && t >= burnAt - 8) { this._farmLoaded = true; this._loadFarm(); }
     if (this._farmBurnT === undefined && t >= burnAt) this._farmBurnT = this._time;
     if (!this._v2On && t >= this._v1Length() + this.voiceGap - 0.05) { this._v2On = true; this._v2T0 = this._time; this._play(this._v2); }
     if (this._v1 && this._v1.ended && !this._v2On) { this._v2On = true; this._v2T0 = this._time + this.voiceGap; var self = this; setTimeout(function () { self._play(self._v2); }, this.voiceGap * 1000); }
@@ -752,8 +825,10 @@ OrmeauGate.prototype._placeRobin = function () {
     var fw = pk.benchFrontW, right = new pc.Vec3().cross(fw, pc.Vec3.UP).normalize();
     // fw points from the bench towards the path (towards you); your right when facing the bench = -right
     var pos = pk.benchW.clone().add(pc.Vec3.UP.clone().mulScalar(this.robinHeight)).sub(fw.clone().mulScalar(this.robinBack)).sub(right.clone().mulScalar(this.robinSide));
-    R.holder.setPosition(pos);
     var yaw = Math.atan2(fw.x, fw.z) * pc.math.RAD_TO_DEG + this.robinTurn;   // model +z (beak) towards you, turned a little
+    var yr = yaw * pc.math.DEG_TO_RAD;
+    pos.x += Math.sin(yr) * this.robinForward; pos.z += Math.cos(yr) * this.robinForward;   // v3: along the way it faces
+    R.holder.setPosition(pos);
     R.holder.setEulerAngles(0, yaw, 0);
     R.base = pos.clone();
 };
@@ -824,7 +899,7 @@ OrmeauGate.prototype._updateRobin = function (dt, vt) {
 OrmeauGate.prototype._spawnDogs = function () {
     var self = this;
     this._dogs = [];
-    var spawn = function (name, url, spot) {
+    var spawn = function (name, url, side) {
         self._loadGlb(name, url, function (a) {
             var e = a.resource.instantiateRenderEntity();
             var holder = new pc.Entity(name);
@@ -832,28 +907,48 @@ OrmeauGate.prototype._spawnDogs = function () {
             self.app.root.addChild(holder);
             self._toLayer(e, true);
             self._stencilKey = null;
+            OtsFx._showRenders(e, false);                        // hidden until the ghost particles have gathered
             var tr = a.resource.animations && a.resource.animations[0];
             if (tr) {
                 e.addComponent('anim', { activate: true });
                 e.anim.assignAnimation('park', tr.resource, undefined, 1, false);
             }
-            var d = { holder: holder, spot: spot, t0: self._time };
+            var d = { holder: holder, model: e, side: side, t0: self._time, wait: 3 };
             self._dogs.push(d);
             self._placeDog(d);
         });
     };
-    spawn('OrmeauDogCollie', this.collieUrl, this.collieSpot);
-    spawn('OrmeauDogPuppy', this.puppyUrl, this.puppySpot);
+    spawn('OrmeauDogCollie', this.collieUrl, this.collieSide);
+    spawn('OrmeauDogPuppy', this.puppyUrl, this.puppySide);
 };
 
+// v3: the dogs' paths were re-mapped onto a straight road: their +x runs along the road away from you, z across it
 OrmeauGate.prototype._placeDog = function (d) {
     var pk = this._park, F = this._frame();
     var S = pk && pk.spotW ? pk.spotW : F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead));
-    var pos = S.clone().add(F.r.clone().mulScalar(d.spot.x)).add(F.f.clone().mulScalar(d.spot.y));
+    var dir = pk && pk.roadDir ? pk.roadDir : F.f, right = new pc.Vec3().cross(dir, pc.Vec3.UP).normalize();
+    var pos = S.clone().add(dir.clone().mulScalar(this.dogsAhead)).add(right.clone().mulScalar(d.side));
     pos.y = F.fy;
     d.holder.setPosition(pos);
-    // the dogs' paths: their +x = your right, their -z = straight ahead of you
-    d.holder.setEulerAngles(0, Math.atan2(-F.f.x, -F.f.z) * pc.math.RAD_TO_DEG + this.dogTurn, 0);
+    d.holder.setEulerAngles(0, Math.atan2(-dir.z, dir.x) * pc.math.RAD_TO_DEG, 0);
+};
+
+OrmeauGate.prototype._fxStencil = function () {
+    var self = this;
+    return function () { return self._propStencil || null; };
+};
+
+OrmeauGate.prototype._updateDogs = function () {
+    if (!this._dogs) return;
+    for (var i = 0; i < this._dogs.length; i++) {
+        var d = this._dogs[i];
+        if (d.wait > 0) { d.wait--; if (d.wait === 0) OtsFx.ghostIn(this.app, d.model, { count: 1400, size: 0.01, layer: this._layer, stencil: this._fxStencil(), duration: 1.6, seed: 31 + i }); }
+        if (this._farmBurnT !== undefined && !d.out) {
+            d.out = true;
+            OtsFx.ghostOut(this.app, d.model, { count: 1400, size: 0.01, layer: this._layer, stencil: this._fxStencil(), duration: 2.2, seed: 41 + i });
+            (function (h) { setTimeout(function () { try { h.destroy(); } catch (e) { } }, 2600); })(d.holder);
+        }
+    }
 };
 
 // ================= palm farm: park burns away, farm builds out of fire =================
@@ -902,13 +997,9 @@ OrmeauGate.prototype._updateBurn = function () {
         this._burnParams(fm.entity.gsplat, 1 - aFarm, 0.9, 1.2);
         if (aFarm > 0) { fm.entity.gsplat.lodRangeMin = 0; fm.entity.gsplat.lodRangeMax = 5; }
     }
-    // dogs walk off into the fire with the park
-    if (this._dogs) for (var i = 0; i < this._dogs.length; i++) { var v = 1 - aPark; this._dogs[i].holder.setLocalScale(v, v, v); if (v <= 0) this._dogs[i].holder.enabled = false; }
     if (aPark >= 1 && (!fm || aFarm >= 1 || !hasBurn)) {
         this._dropPark();
         if (fm && fm.ready && fm.entity.gsplat) { try { fm.entity.gsplat.setWorkBufferModifier(null); } catch (e) { } fm.entity.gsplat.lodRangeMin = 0; }
-        if (this._dogs) for (var j = 0; j < this._dogs.length; j++) this._dogs[j].holder.destroy();
-        this._dogs = [];
         if (this._gate) this._gate.enabled = false;            // the farm is all around you now
         this._phase = 'farm';
         this._inPark = true; this._stencilKey = null;   // no doorway any more: the farm is everywhere
@@ -926,41 +1017,123 @@ OrmeauGate.prototype._v2Time = function () {
 
 OrmeauGate.prototype._updateTrees = function (dt) {
     var t = this._v2Time();
-    if (t < 0) return;
+    if (t < 0 || this._farmEndT !== undefined) return;
     var self = this;
     if (!this._trees && t >= this.treesAt - 6) {
-        // load a little early, grow in on the cue
+        // v3: four cocoa trees around you (load a little early, grow in on the cue)
         this._trees = [];
         var F = this._frame();
         var spot = this._spotW ? this._spotW.clone() : F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead));
-        var put = function (name, url, side, yaw) {
-            self._loadGlb(name, url, function (a) {
+        this._loadGlb('OrmeauCocoaTree', this.cocoaUrl, function (a) {
+            [45, 135, 225, 315].forEach(function (ang, i) {
                 var e = a.resource.instantiateRenderEntity();
-                var holder = new pc.Entity(name);
+                var holder = new pc.Entity('OrmeauCocoaTree' + i);
                 holder.addChild(e);
                 self.app.root.addChild(holder);
                 self._toLayer(e, true);
-                self._selfLight(e, 0.45);                    // readable in the dark farm light
+                if (i === 0) self._selfLight(e, 0.45);           // shared materials: once is enough
                 self._stencilKey = null;
-                var pos = spot.clone().add(F.r.clone().mulScalar(side * self.treeSide)).add(F.f.clone().mulScalar(self.treeAhead));
+                var rad = (ang + Math.atan2(F.f.x, F.f.z) * pc.math.RAD_TO_DEG) * pc.math.DEG_TO_RAD;
+                var R = self.treeRadius * (0.92 + 0.16 * ((i * 37) % 10) / 10);
+                var pos = spot.clone().add(new pc.Vec3(Math.sin(rad) * R, 0, Math.cos(rad) * R));
                 pos.y = F.fy;
                 holder.setPosition(pos);
-                holder.setEulerAngles(0, yaw, 0);
+                holder.setEulerAngles(0, ang * 1.7 + 20 * i, 0);
                 holder.setLocalScale(0.001, 0.001, 0.001);
                 holder.enabled = false;
-                self._trees.push({ holder: holder });
+                self._trees.push({ holder: holder, model: e, scale: 0.9 + 0.2 * (i % 2) });
             });
-        };
-        put('OrmeauCocoaTree', this.cocoaUrl, -1, 20);
-        put('OrmeauMangoTree', this.mangoUrl, 1, -35);
+        });
     }
     if (!this._trees || t < this.treesAt) return;
     var g = pc.math.clamp((t - this.treesAt) / Math.max(this.treeGrow, 0.3), 0, 1);
     g = 1 - Math.pow(1 - g, 3);                           // grows quickly, settles slowly
     for (var i = 0; i < this._trees.length; i++) {
-        var h = this._trees[i].holder, s = Math.max(0.001, g);
+        var h = this._trees[i].holder, s = Math.max(0.001, g) * this._trees[i].scale;
         if (!h.enabled) h.enabled = true;
         h.setLocalScale(s, s, s);
+    }
+};
+
+// ================= picnic basket on the bench (small splat, comes and goes in white) =================
+OrmeauGate.prototype._updateBasket = function (t) {
+    var pk = this._park, p = this._portal, self = this;
+    if (!this._basket && t >= this.basketAt - 3 && pk && pk.benchW && p && p.riverInsideLayer) {
+        var a = new pc.Asset('ormeauBasket', 'gsplat', { url: this.basketUrl });
+        this.app.assets.add(a);
+        var e = new pc.Entity('OrmeauPicnicBasket');
+        this.app.root.addChild(e);
+        this._basket = { entity: e, asset: a, ready: false };
+        var B = pk.benchW, fw = pk.benchFrontW, al = pk.benchAlongW || new pc.Vec3().cross(fw, pc.Vec3.UP);
+        var pos = B.clone().add(al.clone().mulScalar(this.basketSpot.x)).add(pc.Vec3.UP.clone().mulScalar(this.basketSpot.y)).add(fw.clone().mulScalar(-this.basketSpot.z));
+        e.setPosition(pos);
+        e.setEulerAngles(0, Math.atan2(fw.x, fw.z) * pc.math.RAD_TO_DEG + 18, 0);
+        a.on('load', function () {
+            e.addComponent('gsplat', { asset: a, layers: [p.riverInsideLayer.id] });
+            if (typeof BURN_GLSL !== 'undefined' && e.gsplat.setWorkBufferModifier) e.gsplat.setWorkBufferModifier({ glsl: BURN_GLSL, wgsl: BURN_WGSL });
+            self._basket.ready = true;
+        });
+        this.app.assets.load(a);
+    }
+    var b = this._basket;
+    if (!b || !b.ready || b.gone) return;
+    var g = b.entity.gsplat;
+    var rel = t - this.basketAt, burn;
+    if (rel < 0) burn = 1;
+    else if (rel < 1.6) burn = 1 - rel / 1.6;                                // gathers out of white
+    else if (rel < this.basketFor - 1.6) burn = 0;
+    else burn = Math.min(1, (rel - (this.basketFor - 1.6)) / 1.6);           // and goes again
+    if (this._farmBurnT !== undefined) burn = 1;
+    if (g && typeof BURN_GLSL !== 'undefined') {
+        g.setParameter('uBurn', burn); g.setParameter('uBTime', this._time); g.setParameter('uBFreq', 9);
+        g.setParameter('uBLift', 0.05); g.setParameter('uBEdge', [1.4, 1.4, 1.4]);
+    }
+    if (burn >= 1 && rel > 0) {
+        b.gone = true;
+        try { b.entity.destroy(); b.asset.unload(); this.app.assets.remove(b.asset); } catch (e) { }
+    }
+};
+
+// ================= end of the farm voice: farm (and trees) dissolve in light green, footprints come back =================
+OrmeauGate.prototype._updateFarmEnd = function () {
+    var fm = this._farm, au = this._v2;
+    if (this._phase !== 'farm' || !fm) return;
+    var t = this._v2Time(), len = (au && au.duration && isFinite(au.duration)) ? au.duration : 77;
+    if (this._farmEndT === undefined && (t >= len + 0.8 || (au && au.ended))) {
+        this._farmEndT = this._time;
+        var self = this;
+        if (fm.entity.gsplat && typeof BURN_GLSL !== 'undefined') fm.entity.gsplat.setWorkBufferModifier({ glsl: BURN_GLSL, wgsl: BURN_WGSL });
+        (this._trees || []).forEach(function (tr, i) {
+            OtsFx.ghostOut(self.app, tr.model, { count: 1600, size: 0.02, scatter: 1.4, rise: 1.0, color: [self.farmEndColor.r, self.farmEndColor.g, self.farmEndColor.b], duration: 3, layer: self._layer, stencil: self._fxStencil(), seed: 61 + i });
+            setTimeout(function () { try { tr.holder.destroy(); } catch (e) { } }, 3300);
+        });
+        this._trees = [];
+    }
+    if (this._farmEndT === undefined) return;
+    var k = pc.math.clamp((this._time - this._farmEndT) / Math.max(this.farmEndTime, 0.5), 0, 1);
+    if (fm.entity.gsplat && typeof BURN_GLSL !== 'undefined') {
+        var g = fm.entity.gsplat;
+        g.setParameter('uBurn', Math.min(1, k * 1.15)); g.setParameter('uBTime', this._time); g.setParameter('uBFreq', 0.9);
+        g.setParameter('uBLift', 1.0); g.setParameter('uBEdge', [this.farmEndColor.r, this.farmEndColor.g, this.farmEndColor.b]);
+    }
+    if (k >= 1) {
+        try { fm.entity.destroy(); fm.asset.unload(); this.app.assets.remove(fm.asset); } catch (e) { }
+        this._farm = null;
+        this._phase = 'next';
+        this._inPark = false; this._stencilKey = null;
+        this._resetMark();
+    }
+};
+
+// footprints back: standing on them opens the next story (Kowther's home)
+OrmeauGate.prototype._updateNext = function (dt) {
+    if (this._phase !== 'next') return;
+    this._setSign('Stand here for', 'the next story');
+    if (this._updateMark(dt)) {
+        this._feet.enabled = false;
+        this._phase = 'home';
+        var kh = this.entity.script.kowtherHome;
+        if (kh && kh.openDoorway) kh.openDoorway(true);
     }
 };
 
@@ -987,5 +1160,7 @@ OrmeauGate.prototype._update = function (dt) {
     this._updateArrows(dt);
     this._updatePark(dt);
     this._updateTrees(dt);
+    this._updateFarmEnd();
+    this._updateNext(dt);
     this._applyStencil();
 };

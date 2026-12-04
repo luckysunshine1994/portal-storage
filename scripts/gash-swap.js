@@ -1,4 +1,6 @@
 // gash-swap.js v15  (Open to Stay - Hasna chapter)  3 Dec 2026
+// v16: Lagan's sky is left alone until Lagan has gone; Gash's sky then moves evenly to the sunset moment (skySunriseAt)
+//      and runs its normal course after (second sunset cue ignored).
 // v15: Lagan -> Gash changes through dusk (Lagan dims to near-dark, then Gash fades up; never both at once);
 //      fish may come after the crocodiles (fishAt later than crocAt).
 // Sits on the Camera next to xrPortal, laganSunset, sunsetRail and laganBirds. Wraps xrPortal at
@@ -426,8 +428,7 @@ GashSwap.prototype._cue = function () {
     if (this._cued) return;
     this._cued = true;
     this._skyStep = 0;
-    var sunC = this.entity.script.laganSunset;
-    if (sunC && sunC.selectState && this.skyAtCue >= 0) sunC.selectState(this.skyAtCue);
+    // v16: no sky change here; it happens in the dark, at the swap
     if (this._au1) this._au1.pause();
     this._startGashVoice();
     this._beginGash();
@@ -496,18 +497,18 @@ GashSwap.prototype._gashFace = function () {
 };
 
 GashSwap.prototype._updateSky = function () {
+    // v16: from the swap, glide the sky evenly to the sunset sky (state 2) so it lands as she says "sunset"
+    // (skySunriseAt), then let laganSunset run its own cycle. The second sunset cue (skySunsetAt) is ignored.
     var sun = this.entity.script.laganSunset, t = this._gashVoiceTime();
-    if (!sun || !sun.selectState || t < 0) return;
-    // hold the opening sky (laganSunset only holds a chosen sky for its holdAfterTouch seconds)
-    if (this._skyStep === 0 && this.skyAtCue >= 0 && (this._skyPinT === undefined || this._time - this._skyPinT > 18)) {
-        if (this._skyPinT !== undefined) sun.selectState(this.skyAtCue);
-        this._skyPinT = this._time;
-    }
-    if (this._skyStep === 0 && this.skySunriseAt >= 0 && t >= this.skySunriseAt) { sun.selectState(1); this._skyStep = 1; }
-    if (this._skyStep === 1 && this.skySunsetAt >= 0 && t >= this.skySunsetAt) { sun.selectState(2); this._skyStep = 2; }
+    if (!sun || !this._faded || this._skyFrom === undefined || this._skyDone || t < 0 || typeof LS_KEYS === 'undefined') return;
+    var T = this.skySunriseAt, to = LS_KEYS[2].t;
+    if (T <= this._skyFromT + 1) { this._skyDone = true; return; }
+    var u = pc.math.clamp((t - this._skyFromT) / (T - this._skyFromT), 0, 1);
+    sun._target = null; sun._paused = false; sun._dir = -1;
+    sun.progress = this._skyFrom + (to - this._skyFrom) * u;
+    if (u >= 1) this._skyDone = true;
 };
 
-// sunset brightness (0.3 at night .. 1 in daylight) for things that are not lit by the scene
 GashSwap.prototype._dayLight = function () {
     this._sunLook();
     return pc.math.clamp((_rLight[0] + _rLight[1] + _rLight[2]) / 3 / 1.15, 0.3, 1);
@@ -539,6 +540,12 @@ GashSwap.prototype._updateCrossfade = function () {
     p._splatLoaded = true;
     p._skateMaterials = mats;                         // the layer's shared splat material
     if (this._gashEnt.gsplat) this._gashEnt.gsplat.enabled = true;
+    var sunS = this.entity.script.laganSunset;               // v16: Gash's opening sky, set while it is dark
+    if (sunS && typeof LS_KEYS !== 'undefined' && this.skyAtCue >= 0) {
+        var ki = pc.math.clamp(this.skyAtCue, 0, LS_KEYS.length - 1);
+        sunS.progress = LS_KEYS[ki].t; sunS._target = null; sunS._dir = -1; sunS._paused = false;
+        this._skyFrom = LS_KEYS[ki].t; this._skyFromT = this._gashVoiceTime();
+    }
     this._faded = true;
     this._fadeUpT = this._time;                       // veil lifts from here
 };
