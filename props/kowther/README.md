@@ -1,0 +1,13 @@
+# Kowther home chapter (4 Dec 2026)
+
+Used by `scripts/kowther-home.js` in Lagan Test (third doorway). All new files; nothing existing changed.
+
+| File | What | Source |
+|---|---|---|
+| `kowther-home-plywood.glb` | Brick wall, door boarded with plywood (Blender default cube removed, textures 1024 JPEG) | Desktop\Open To Stay Website assets\3. Kowther Home Story\home with plywood door.glb |
+| `kowther-home-tunnel.glb` | Same wall, open door with black tunnel behind | ...\home with black tunnel..glb |
+| `kowther-tower-boat.glb` | Pallet tower with boat, colours kept but darkened (x0.35) | ...\tower with boat.glb |
+| `kowther-tower-mosque.glb` | Pallet tower with mosque, darkened (x0.35) | ...\tower with mosque.glb |
+| `kowther-grocery-bag-white.glb` | Loaded grocery bag, made white-grey | Downloads\ots_props_split\kowther__kowther__bag-grocery__grocery-bag.glb |
+| `../../KowtherRoomDec2026Dark/kowther-room-dark.sog` | Dark room with curtains, darkened so only the curtain light and a hint of curtains remain; 122k of 500k splats kept | ...\Darkened Room with Curtains.spz |
+| `../../audio/Kowther_Home_edit_v2_4dec.mp3` | Kowther voice, 96 kbps mono copy | ...\Kowther_Home_edit_v2 4 dec.mp3 |

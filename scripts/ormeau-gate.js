@@ -420,8 +420,8 @@ OrmeauGate.prototype._portalReady = function () {
 
 // a story has started once the Lagan voice is on or the park voice is on
 OrmeauGate.prototype._storyStarted = function () {
-    var g = this.entity.script.gashSwap;
-    return !!((g && g._started) || this._v1On);
+    var g = this.entity.script.gashSwap, kh = this.entity.script.kowtherHome;
+    return !!((g && g._started) || this._v1On || (kh && (kh._voiceOn || kh._state === 'open')));
 };
 
 OrmeauGate.prototype._swapChoice = function (dir) {
@@ -913,7 +913,7 @@ OrmeauGate.prototype._spawnDogs = function () {
                 e.addComponent('anim', { activate: true });
                 e.anim.assignAnimation('park', tr.resource, undefined, 1, false);
             }
-            var d = { holder: holder, model: e, side: side, t0: self._time, wait: 3 };
+            var d = { holder: holder, model: e, side: side, t0: self._time, wait: 12 };   // let the animation pose the dog first
             self._dogs.push(d);
             self._placeDog(d);
         });
