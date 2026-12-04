@@ -1175,7 +1175,7 @@ OrmeauGate.prototype._updateChapter = function () {
         C.tex.setSource(C.cv);
     }
     var F = this._frame();
-    var pos = F.P.clone().sub(F.f.clone().mulScalar(this.markDistance * 0.5)); pos.y = F.fy + 0.012;
+    var pos = F.P.clone().sub(F.f.clone().mulScalar(this.markDistance - 0.42)); pos.y = F.fy + 0.012;   // just in front of the footprints, clear of door steps
     C.e.setPosition(pos);
     C.e.setEulerAngles(0, F.yawFacingUser, 0);          // reads from where you stand
     C.e.enabled = true;
