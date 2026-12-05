@@ -1,4 +1,7 @@
-// ormeau-gate.js v5  (Open to Stay - Tayo chapter, Lagan Test)  5 Dec 2026
+// ormeau-gate.js v6  (Open to Stay - Tayo chapter, Lagan Test)  5 Dec 2026
+// v6: park entry halfway closer to the bench (bench still ahead on your left); robin turned 90 deg clockwise; the
+//     dogs back on the tarmac where they ran before (fixed to the bench, not to where you enter); a tree only
+//     evaporates when a fingertip is on its leaves or trunk (within ~12 cm of the tree's surface).
 // v5: arrows at every stop on the footprints, labelled Previous chapter / Next chapter (no left arrow at chapter 1;
 //     only chapters not yet heard); the footprint sign lies on the floor in front of the footprints, bigger; park
 //     entered from the far side (bench ahead on your left, dogs come from where you used to enter); robin 5 cm
@@ -66,7 +69,7 @@ OrmeauGate.attributes.add('parkTiltZ', { type: 'number', default: 185.25, title:
 OrmeauGate.attributes.add('parkScale', { type: 'number', default: 1.8, title: 'Park scale' });
 OrmeauGate.attributes.add('parkSpotAhead', { type: 'number', default: 0.8, title: 'Start spot lands this far beyond the gate (m)' });
 OrmeauGate.attributes.add('parkDrop', { type: 'number', default: 0, title: 'Park: lower by (m)' });
-OrmeauGate.attributes.add('parkEntry', { type: 'vec2', default: [3.67, -0.08], title: 'Park entry spot from the bench: [m along the bench (+ = its left end as you face it), m out in front] (on the road)' });
+OrmeauGate.attributes.add('parkEntry', { type: 'vec2', default: [2.14, 0.84], title: 'Park entry spot from the bench: [m along the bench (+ = its left end as you face it), m out in front] (on the road)' });
 OrmeauGate.attributes.add('parkFace', { type: 'vec2', default: [-0.857, 0.514], title: 'Facing on entry, in the same bench frame (along the road, bench ahead on your left)' });
 OrmeauGate.attributes.add('bench', { type: 'vec3', default: [1.5292, 0.7838, 0.1432], title: 'Bench (ground under the seat), scan coords' });
 OrmeauGate.attributes.add('benchFront', { type: 'vec3', default: [-0.4719, 0.2098, -0.8563], title: 'Bench front direction, scan coords' });
@@ -79,10 +82,11 @@ OrmeauGate.attributes.add('robinHeight', { type: 'number', default: 0.815, title
 OrmeauGate.attributes.add('robinBack', { type: 'number', default: -0.11, title: 'Robin: behind the seat front, on the backrest (m)' });
 OrmeauGate.attributes.add('robinSide', { type: 'number', default: 0.35, title: 'Robin: along the bench, + = your right (m)' });
 OrmeauGate.attributes.add('robinForward', { type: 'number', default: 0.15, title: 'Robin: moved this far the way it faces (m)' });
-OrmeauGate.attributes.add('robinFace', { type: 'number', default: 55, title: 'Robin: which way it looks (deg from facing the bench front; + = towards your entry)' });
+OrmeauGate.attributes.add('robinFace', { type: 'number', default: -35, title: 'Robin: which way it looks (deg from facing the bench front; + = towards your entry)' });
 OrmeauGate.attributes.add('robinTurn', { type: 'number', default: -55, title: 'Robin: body turned from facing you (deg, + = anticlockwise from above)' });
 // dogs
 OrmeauGate.attributes.add('dogsAt', { type: 'number', default: 21, title: 'Dogs appear at (s into voice 1; Tayo mentions them at 0:31)' });
+OrmeauGate.attributes.add('dogRoad', { type: 'vec4', default: [-1.8, 3.2, 0.857, -0.514], title: 'Dogs: road point + direction in the bench frame (on the tarmac)' });
 OrmeauGate.attributes.add('dogsAhead', { type: 'number', default: 1.5, title: 'Dogs: closest they come, ahead of you along the road (m)' });
 OrmeauGate.attributes.add('collieSide', { type: 'number', default: -0.5, title: 'Collie: across the road (m, + = right)' });
 OrmeauGate.attributes.add('puppySide', { type: 'number', default: 0.6, title: 'Puppy: across the road (m, + = right)' });
@@ -816,6 +820,9 @@ OrmeauGate.prototype._placePark = function () {
     pk.benchAlongW = B.r;
     pk.spotW = F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead)); pk.spotW.y = F.fy;
     pk.roadDir = F.f.clone();                                     // you face along the road
+    var DR = this.dogRoad;                                        // v6: the dogs' tarmac, fixed to the bench
+    pk.dogOrigin = B.b.clone().add(B.r.clone().mulScalar(DR.x)).add(B.fw.clone().mulScalar(DR.y)); pk.dogOrigin.y = F.fy;
+    pk.dogDir = B.r.clone().mulScalar(DR.z).add(B.fw.clone().mulScalar(DR.w)); pk.dogDir.y = 0; pk.dogDir.normalize();
     this._spotW = pk.spotW.clone();
 };
 
@@ -1039,8 +1046,8 @@ OrmeauGate.prototype._spawnDogs = function () {
 // v3: the dogs' paths were re-mapped onto a straight road: their +x runs along the road away from you, z across it
 OrmeauGate.prototype._placeDog = function (d) {
     var pk = this._park, F = this._frame();
-    var S = pk && pk.spotW ? pk.spotW : F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead));
-    var dir = pk && pk.roadDir ? pk.roadDir : F.f, right = new pc.Vec3().cross(dir, pc.Vec3.UP).normalize();
+    var S = pk && pk.dogOrigin ? pk.dogOrigin : (pk && pk.spotW ? pk.spotW : F.P.clone().add(F.f.clone().mulScalar(this.parkSpotAhead)));
+    var dir = pk && pk.dogDir ? pk.dogDir : (pk && pk.roadDir ? pk.roadDir : F.f), right = new pc.Vec3().cross(dir, pc.Vec3.UP).normalize();
     var pos = S.clone().add(dir.clone().mulScalar(this.dogsAhead)).add(right.clone().mulScalar(d.side));
     pos.y = F.fy;
     d.holder.setPosition(pos);
@@ -1104,7 +1111,14 @@ OrmeauGate.prototype._updateTouch = function () {
     var trees = this._trees || [];
     for (var i = trees.length - 1; i >= 0; i--) {
         var tr = trees[i];
-        if (!tr.holder.enabled || !this._touching(tr.model, tips, 0.08)) continue;
+        if (!tr.holder.enabled || !tr.grown) continue;
+        if (!tr.pts) tr.pts = OtsFx.samplePoints(tr.model, 3000, 13 + i);     // the tree's own surface, once grown
+        var hit = false, P3 = tr.pts;
+        for (var k = 0; k < tips.length && !hit; k++) {
+            var tx = tips[k].x, ty = tips[k].y, tz = tips[k].z;
+            for (var q = 0; q < P3.length; q += 3) { var dx = P3[q] - tx, dy = P3[q + 1] - ty, dz = P3[q + 2] - tz; if (dx * dx + dy * dy + dz * dz < 0.0144) { hit = true; break; } }
+        }
+        if (!hit) continue;
         trees.splice(i, 1);
         OtsFx.ghostOut(this.app, tr.model, { count: 1600, size: 0.02, scatter: 1.4, rise: 1.0, color: [this.farmEndColor.r, this.farmEndColor.g, this.farmEndColor.b], duration: 3, layer: this._layer, stencil: st, seed: 71 + i });
         (function (h) { setTimeout(function () { try { h.destroy(); } catch (e) { } }, 400); })(tr.holder);
@@ -1212,6 +1226,7 @@ OrmeauGate.prototype._updateTrees = function (dt) {
         var h = this._trees[i].holder, s = Math.max(0.001, g) * this._trees[i].scale;
         if (!h.enabled) h.enabled = true;
         h.setLocalScale(s, s, s);
+        if (g >= 1) this._trees[i].grown = true;
     }
 };
 
