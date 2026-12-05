@@ -1,4 +1,8 @@
-// kowther-home.js v4  (Open to Stay - Kowther chapter, Lagan Test)  5 Dec 2026
+// kowther-home.js v5  (Open to Stay - Kowther chapter, Lagan Test)  5 Dec 2026
+// v5: note in one letter size; plywood turned round (its smooth side faces you, the note flat on it); her voice starts
+//     as you step into the corridor; you come into the room beside the bed (left of it, facing the left window) with
+//     a clear path masked in, so nothing of the scan stands in your way; the see-through around you is the floor only;
+//     curtain frames power-of-two (512 x 1024) so the headset loads them for sure.
 // v4: the note is a bigger page with big, short lines (readable from where you stand); after the door opens the
 //     corridor ends in darkness with a faint window of light; her room appears only once you step into the corridor;
 //     you come into the room half a step further in, so nothing of the scan hangs in the doorway; only the LEFT
@@ -47,7 +51,7 @@ KowtherHome.attributes.add('houseScale', { type: 'number', default: 2.92, title:
 KowtherHome.attributes.add('noteHeight', { type: 'number', default: 1.25, title: 'Note: centre height (m)' });
 KowtherHome.attributes.add('previewLight', { type: 'number', default: 0.55, min: 0, max: 1, title: 'Before you step into the corridor: brightness of the light at its end' });
 KowtherHome.attributes.add('roomTurn', { type: 'number', default: 0, title: 'Room: extra turn (deg)' });
-KowtherHome.attributes.add('curtainUrls', { type: 'string', default: KH_GH + 'props/kowther/curtains-left-{n}.jpg', title: 'Left window frames, floor to ceiling ({n} = frame)' });
+KowtherHome.attributes.add('curtainUrls', { type: 'string', default: KH_GH + 'props/kowther/curtains-left-{n}-p2.jpg', title: 'Left window frames, floor to ceiling ({n} = frame)' });
 KowtherHome.attributes.add('curtainFrames', { type: 'number', default: 9, title: 'Curtain frames used (1 = open ... 9 = just shut)' });
 KowtherHome.attributes.add('curtainsStart', { type: 'number', default: 12, title: 'Curtains start to swing shut at (s into her voice)' });
 KowtherHome.attributes.add('curtainsEnd', { type: 'number', default: 18, title: 'Curtains shut by (s)' });
@@ -104,7 +108,7 @@ var KH_CURTAIN = [-1.46,3.08,-1.49,0.05,3.14,-3.81,-1.68,3.12,-1.14,-0.48,1.26,-
 // room frame: curtain wall plane through c, along a (+a = your left as you face it), n into the room
 var KH_WALL = { c: [-0.88, -2.32], a: [-0.575, 0.818], n: [0.818, 0.575], off: -0.2, half: 2.85, y0: -0.03, h: 3.17, paintL: 2.9, paintR: 0.82 };   // painted: left window only (along 0.82..2.9)
 var KH_ROOM_CENTRE = [0.07, -1.31];
-var KH_EXIT_D = 2.15, KH_EXIT_AL = 0;     // where the corridor opens into the room: half a step inside its back wall
+var KH_EXIT_D = 2.35, KH_EXIT_AL = 1.8;   // where the corridor opens into the room: beside the bed, in front of the left window
 // house model units: front door opening, plywood, the corridor (open at the back, z = tunnelBack after the shift)
 var KH_DOOR = { halfW: 0.108, bottom: -0.42, top: 0.18, ground: -0.476, plywoodFront: -0.011, tunnelShift: -0.168, tunnelBack: -0.474 };
 var KH_TUN = { halfW: 0.235, top: 0.38 };
@@ -133,11 +137,12 @@ var KH_ROOM_GLSL = [
     '  }',
     '  c = mix(c, vec3(1.0), uWhite);',
     '  float dh = length(center.xz - uEyeL.xz);',
-    '  float near = (1.0 - smoothstep(uNearR * 0.6, uNearR, dh)) * (1.0 - smoothstep(0.9, 1.4, center.y));',
+    '  float near = (1.0 - smoothstep(uNearR * 0.6, uNearR, dh)) * (1.0 - smoothstep(0.12, 0.35, center.y));',
     '  float a = color.a * mix(1.0, uNear, near * (1.0 - uWhite));',
     '  float slab = (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 3.05) * step(-0.15, center.y) * step(center.y, 3.35);',
     '  a *= 1.0 - uHide * slab;',                                     // painted curtains in front of the scan's own
-    '  a *= 1.0 - uClip * step(2.12, d);',                            // from the corridor: no back wall in the way
+    '  a *= 1.0 - uClip * step(2.32, d);',
+    '  a *= 1.0 - step(1.45, d) * step(abs(al - 1.8), 0.75) * step(0.08, center.y) * step(center.y, 2.95);',   // a clear way in                            // from the corridor: no back wall in the way
     '  color = vec4(c, a);',
     '}'
 ].join('\n');
@@ -165,11 +170,12 @@ var KH_ROOM_WGSL = [
     '  }',
     '  c = mix(c, vec3f(1.0), uniform.uWhite);',
     '  let dh = length(center.xz - uniform.uEyeL.xz);',
-    '  let near = (1.0 - smoothstep(uniform.uNearR * 0.6, uniform.uNearR, dh)) * (1.0 - smoothstep(0.9, 1.4, center.y));',
+    '  let near = (1.0 - smoothstep(uniform.uNearR * 0.6, uniform.uNearR, dh)) * (1.0 - smoothstep(0.12, 0.35, center.y));',
     '  var a = col.a * mix(1.0, uniform.uNear, near * (1.0 - uniform.uWhite));',
     '  let slab = (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 3.05) * step(-0.15, center.y) * step(center.y, 3.35);',
     '  a = a * (1.0 - uniform.uHide * slab);',
-    '  a = a * (1.0 - uniform.uClip * step(2.12, d));',
+    '  a = a * (1.0 - uniform.uClip * step(2.32, d));',
+    '  a = a * (1.0 - step(1.45, d) * step(abs(al - 1.8), 0.75) * step(0.08, center.y) * step(center.y, 2.95));',
     '  *color = vec4f(c, a);',
     '}'
 ].join('\n');
@@ -336,7 +342,8 @@ KowtherHome.prototype._buildHouse = function () {
     });
     this._loadGlb('khPlywood', this.plywoodUrl, function (a) {
         var e = a.resource.instantiateRenderEntity();
-        e.setLocalScale(S, S, S); e.setLocalPosition(0, -KH_DOOR.ground * S, 0);
+        e.setLocalScale(S, S, S); e.setLocalPosition(0.0078 * S, -KH_DOOR.ground * S, -0.075 * S);
+        e.setLocalEulerAngles(0, 180, 0);                               // v5: its smooth back faces you, flat at the old front
         root.addChild(e); self._toProps(e, false); self._plywood = e;
         e.enabled = self._state === 'closed';
     });
@@ -371,10 +378,12 @@ KowtherHome.prototype._buildHouse = function () {
         while (c.measureText(txt).width > W * 0.88 && f > 20) { f -= 2; c.font = weight + ' ' + f + 'px sans-serif'; }
         c.fillText(txt, W / 2, y);
     };
-    fit('Please note', 104, '800', 150);
-    ['This story', 'speaks about', 'racism and fear.'].forEach(function (l, i) { fit(l, 84, '600', 330 + i * 104); });
-    c.fillStyle = '#7a1d14';
-    ['Touch the door', 'to enter, or choose', 'another chapter.'].forEach(function (l, i) { fit(l, 84, '800', 720 + i * 104); });
+    var lines = [['Please note', '800'], ['', ''], ['This story', '600'], ['speaks about', '600'], ['racism and fear.', '600'], ['', ''],
+        ['Touch the door', '800'], ['to enter,', '800'], ['or choose', '800'], ['another chapter.', '800']];
+    var px = 80; c.font = '800 ' + px + 'px sans-serif';
+    lines.forEach(function (l) { while (c.measureText(l[0]).width > W * 0.86 && px > 20) { px -= 2; c.font = '800 ' + px + 'px sans-serif'; } });
+    var lh = px * 1.22, y0 = H / 2 - (lines.length - 1) * lh / 2;
+    lines.forEach(function (l, i) { if (!l[0]) return; c.fillStyle = i >= 6 ? '#7a1d14' : '#111316'; c.font = l[1] + ' ' + px + 'px sans-serif'; c.fillText(l[0], W / 2, y0 + i * lh); });
     var tex = KowtherHome.canvasTexture(this.app.graphicsDevice, cv);
     var nm = new pc.StandardMaterial();
     nm.useLighting = false; nm.diffuse = new pc.Color(0, 0, 0); nm.emissive = new pc.Color(0.86, 0.86, 0.86); nm.emissiveMap = tex; nm.cull = pc.CULLFACE_NONE; nm.update();
@@ -636,6 +645,10 @@ KowtherHome.prototype._updateCrossing = function () {
 
 KowtherHome.prototype._enter = function () {
     if (this._state === 'open' || this._state === 'closed') { this._state = 'inside'; if (!this._room) this._loadRoom(); if (this._mask) this._mask.enabled = true; if (!this._inCorridor) { this._inCorridor = true; this._corT = this._time; } }
+    this._startVoice();
+};
+
+KowtherHome.prototype._startVoice = function () {
     if (this._voiceOn) return;
     this._voiceOn = true;
     this._t0 = this._time;
@@ -1013,7 +1026,7 @@ KowtherHome.prototype._update = function (dt) {
     // past the front door frame: her room may show at the corridor's end (the dark preview fades away)
     if (!this._inCorridor && (this._state === 'open' || this._state === 'inside')) {
         var Fc = this._frame(), relc = this.entity.getPosition().clone().sub(Fc.P);
-        if (this._state === 'inside' || (relc.dot(Fc.f) > 0.08 && Math.abs(relc.dot(Fc.r)) < KH_TUN.halfW * this.houseScale + 0.3)) { this._inCorridor = true; this._corT = this._time; }
+        if (this._state === 'inside' || (relc.dot(Fc.f) > 0.08 && Math.abs(relc.dot(Fc.r)) < KH_TUN.halfW * this.houseScale + 0.3)) { this._inCorridor = true; this._corT = this._time; this._startVoice(); }
     }
     if (this._preview && this._preview.e.enabled) {
         var pa = this._inCorridor ? 1 - pc.math.clamp((this._time - this._corT - 0.4) / 1.6, 0, 1) : 1;

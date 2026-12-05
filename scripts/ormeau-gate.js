@@ -1,4 +1,6 @@
-// ormeau-gate.js v6  (Open to Stay - Tayo chapter, Lagan Test)  5 Dec 2026
+// ormeau-gate.js v7  (Open to Stay - Tayo chapter, Lagan Test)  5 Dec 2026
+// v7: park entry another 0.5 m closer to the bench; robin 2.5 cm further back; dogs turned round on the same stretch
+//     of road, so they come towards you.
 // v6: park entry halfway closer to the bench (bench still ahead on your left); robin turned 90 deg clockwise; the
 //     dogs back on the tarmac where they ran before (fixed to the bench, not to where you enter); a tree only
 //     evaporates when a fingertip is on its leaves or trunk (within ~12 cm of the tree's surface).
@@ -69,7 +71,7 @@ OrmeauGate.attributes.add('parkTiltZ', { type: 'number', default: 185.25, title:
 OrmeauGate.attributes.add('parkScale', { type: 'number', default: 1.8, title: 'Park scale' });
 OrmeauGate.attributes.add('parkSpotAhead', { type: 'number', default: 0.8, title: 'Start spot lands this far beyond the gate (m)' });
 OrmeauGate.attributes.add('parkDrop', { type: 'number', default: 0, title: 'Park: lower by (m)' });
-OrmeauGate.attributes.add('parkEntry', { type: 'vec2', default: [2.14, 0.84], title: 'Park entry spot from the bench: [m along the bench (+ = its left end as you face it), m out in front] (on the road)' });
+OrmeauGate.attributes.add('parkEntry', { type: 'vec2', default: [1.71, 1.09], title: 'Park entry spot from the bench: [m along the bench (+ = its left end as you face it), m out in front] (on the road)' });
 OrmeauGate.attributes.add('parkFace', { type: 'vec2', default: [-0.857, 0.514], title: 'Facing on entry, in the same bench frame (along the road, bench ahead on your left)' });
 OrmeauGate.attributes.add('bench', { type: 'vec3', default: [1.5292, 0.7838, 0.1432], title: 'Bench (ground under the seat), scan coords' });
 OrmeauGate.attributes.add('benchFront', { type: 'vec3', default: [-0.4719, 0.2098, -0.8563], title: 'Bench front direction, scan coords' });
@@ -79,14 +81,14 @@ OrmeauGate.attributes.add('robinAt', { type: 'number', default: 2, title: 'Robin
 OrmeauGate.attributes.add('robinShowFor', { type: 'number', default: 30, title: 'Robin stays for (s)' });
 OrmeauGate.attributes.add('robinSize', { type: 'number', default: 0.14, title: 'Robin length beak to tail (m)' });
 OrmeauGate.attributes.add('robinHeight', { type: 'number', default: 0.815, title: 'Robin: height above the ground under the bench (m)' });
-OrmeauGate.attributes.add('robinBack', { type: 'number', default: -0.11, title: 'Robin: behind the seat front, on the backrest (m)' });
+OrmeauGate.attributes.add('robinBack', { type: 'number', default: -0.085, title: 'Robin: behind the seat front, on the backrest (m)' });
 OrmeauGate.attributes.add('robinSide', { type: 'number', default: 0.35, title: 'Robin: along the bench, + = your right (m)' });
 OrmeauGate.attributes.add('robinForward', { type: 'number', default: 0.15, title: 'Robin: moved this far the way it faces (m)' });
 OrmeauGate.attributes.add('robinFace', { type: 'number', default: -35, title: 'Robin: which way it looks (deg from facing the bench front; + = towards your entry)' });
 OrmeauGate.attributes.add('robinTurn', { type: 'number', default: -55, title: 'Robin: body turned from facing you (deg, + = anticlockwise from above)' });
 // dogs
 OrmeauGate.attributes.add('dogsAt', { type: 'number', default: 21, title: 'Dogs appear at (s into voice 1; Tayo mentions them at 0:31)' });
-OrmeauGate.attributes.add('dogRoad', { type: 'vec4', default: [-1.8, 3.2, 0.857, -0.514], title: 'Dogs: road point + direction in the bench frame (on the tarmac)' });
+OrmeauGate.attributes.add('dogRoad', { type: 'vec4', default: [0.771, 1.658, -0.857, 0.514], title: 'Dogs: road point + direction in the bench frame (on the tarmac)' });
 OrmeauGate.attributes.add('dogsAhead', { type: 'number', default: 1.5, title: 'Dogs: closest they come, ahead of you along the road (m)' });
 OrmeauGate.attributes.add('collieSide', { type: 'number', default: -0.5, title: 'Collie: across the road (m, + = right)' });
 OrmeauGate.attributes.add('puppySide', { type: 'number', default: 0.6, title: 'Puppy: across the road (m, + = right)' });
