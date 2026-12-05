@@ -51,7 +51,7 @@ KowtherHome.attributes.add('houseScale', { type: 'number', default: 2.92, title:
 KowtherHome.attributes.add('noteHeight', { type: 'number', default: 1.25, title: 'Note: centre height (m)' });
 KowtherHome.attributes.add('previewLight', { type: 'number', default: 0.55, min: 0, max: 1, title: 'Before you step into the corridor: brightness of the light at its end' });
 KowtherHome.attributes.add('roomTurn', { type: 'number', default: 0, title: 'Room: extra turn (deg)' });
-KowtherHome.attributes.add('curtainUrls', { type: 'string', default: KH_GH + 'props/kowther/curtains-left-{n}-p2.jpg', title: 'Left window frames, floor to ceiling ({n} = frame)' });
+KowtherHome.attributes.add('curtainUrls', { type: 'string', default: KH_GH + 'props/kowther/curtains-bay-{n}.jpg', title: 'Left window frames, floor to ceiling ({n} = frame)' });
 KowtherHome.attributes.add('curtainFrames', { type: 'number', default: 9, title: 'Curtain frames used (1 = open ... 9 = just shut)' });
 KowtherHome.attributes.add('curtainsStart', { type: 'number', default: 12, title: 'Curtains start to swing shut at (s into her voice)' });
 KowtherHome.attributes.add('curtainsEnd', { type: 'number', default: 18, title: 'Curtains shut by (s)' });
@@ -106,7 +106,7 @@ KowtherHome.attributes.add('wordsWidth', { type: 'number', default: 12, title: '
 // bright splats of the room behind the curtains (room coordinates, metres): where the points of light come from
 var KH_CURTAIN = [-1.46,3.08,-1.49,0.05,3.14,-3.81,-1.68,3.12,-1.14,-0.48,1.26,-3.02,-1.43,3.04,-1.59,0.76,2.24,-4.69,-1.95,3.08,-0.78,-1.70,3.14,-1.08,-1.48,3.12,-1.38,0.67,3.17,-4.54,-1.59,3.14,-1.24,-1.80,3.15,-0.98,-1.45,2.80,-1.67,-1.84,3.11,-1.08,0.91,2.23,-4.57,-1.84,3.14,-0.98,-1.61,3.12,-1.25,0.79,2.09,-4.66,0.86,2.70,-4.57,0.58,3.18,-4.41,-1.65,3.12,-1.26,-0.31,3.15,-3.21,-1.75,3.13,-1.08,0.92,2.37,-4.55,-0.10,3.15,-3.57,-2.43,2.41,0.04,-0.33,3.15,-3.15,0.79,1.90,-4.67,-1.60,3.15,-1.28,-1.92,3.12,-0.92,-1.64,3.12,-1.27,-2.46,2.66,0.03,-0.47,1.54,-3.00,0.57,3.17,-4.30,-1.48,1.73,-1.66,-1.69,3.13,-1.12,0.84,3.02,-4.59,0.16,3.17,-3.85,-1.84,3.15,-0.87,0.79,2.27,-4.67,-1.47,1.30,-1.64,-1.78,3.10,-1.08,-0.27,3.16,-3.35,-1.43,2.99,-1.56,-2.45,3.15,-0.02,-1.50,1.20,-1.64,-1.99,3.12,-0.74,-0.36,3.05,-3.27,-0.35,3.11,-3.17,-1.44,3.12,-1.43,1.00,3.14,-4.41,-1.42,3.12,-1.60,-1.54,3.15,-1.34,0.83,1.89,-4.63,-2.45,3.15,-0.01,0.11,3.07,-3.85,0.80,1.88,-4.65,-1.85,3.11,-1.01,-1.85,3.13,-0.98,0.77,2.61,-4.67,-1.59,3.13,-1.18,0.80,2.27,-4.65,0.91,2.31,-4.56,-1.52,3.12,-1.31,-1.45,3.09,-1.56,-1.46,1.25,-1.64,-1.87,3.16,-0.91,-1.48,3.12,-1.40,-0.10,2.98,-3.55,0.78,1.64,-4.67,-0.27,3.15,-3.29,0.13,3.17,-3.86,-1.72,3.02,-1.10,-1.37,3.12,-1.52,0.80,1.94,-4.66,-1.49,3.10,-1.44,-1.41,3.06,-1.61,-1.45,3.04,-1.50,-1.89,3.13,-0.92,-0.25,3.15,-3.31,-1.58,3.07,-1.40,-0.47,3.12,-2.99,-1.40,3.12,-1.55,-1.41,2.98,-1.54,-0.32,3.15,-3.22,-1.38,3.13,-1.51,0.78,1.76,-4.68,-1.65,3.13,-1.24,-1.50,1.64,-1.65,-1.44,3.06,-1.52,-1.65,3.15,-1.18,-1.46,3.08,-1.53,-1.88,3.15,-0.88,0.86,2.37,-4.60,-2.34,2.94,0.08,-0.40,3.17,-3.06,0.04,3.17,-3.73,-1.46,3.03,-1.51,0.05,3.20,-3.74,-1.73,3.12,-1.13,-0.47,1.61,-3.00,-1.85,3.06,-1.08,-1.45,3.09,-1.52,-1.52,3.11,-1.40,-1.40,3.12,-1.48,-2.41,2.38,0.05,-1.45,3.03,-1.49,0.74,2.09,-4.71,-1.74,3.13,-1.07,-1.82,3.14,-1.05,-1.47,3.12,-1.44,-0.09,2.95,-3.53,-2.27,3.14,-0.34,-1.46,2.70,-1.66,0.87,2.00,-4.59,-0.19,3.15,-3.34,0.22,3.15,-4.02,-1.35,3.12,-1.55,0.76,2.87,-4.65,0.21,3.15,-4.05,-1.75,3.15,-0.99,0.83,2.15,-4.62,-0.14,3.15,-3.47,-1.55,3.12,-1.40,-2.49,2.92,-0.02,-1.84,3.02,-1.01,-1.37,3.16,-1.54,-1.68,3.17,-1.07,-0.11,3.05,-3.52,-1.83,3.13,-1.05,0.09,3.15,-3.83,0.81,2.29,-4.64,-1.46,3.07,-1.54,-1.94,3.14,-0.90,-2.43,2.59,0.03,-1.67,3.13,-1.19,-1.92,3.04,-0.89,-1.91,3.15,-0.73,0.83,2.94,-4.59,-1.64,3.13,-1.24,-2.15,3.11,-0.50,0.77,2.30,-4.69,-1.63,3.12,-1.28,-0.04,3.16,-3.62,-2.36,2.31,0.09,-2.10,3.16,-0.62,-1.44,3.11,-1.49,-1.55,3.12,-1.41,-1.67,3.14,-1.20,-1.56,3.14,-1.40];
 // room frame: curtain wall plane through c, along a (+a = your left as you face it), n into the room
-var KH_WALL = { c: [-0.88, -2.32], a: [-0.575, 0.818], n: [0.818, 0.575], off: -0.2, half: 2.85, y0: -0.03, h: 3.17, paintL: 2.9, paintR: 0.82 };   // painted: left window only (along 0.82..2.9)
+var KH_WALL = { c: [-0.88, -2.32], a: [-0.575, 0.818], n: [0.818, 0.575], off: -0.2, half: 2.85, y0: -0.03, h: 3.17, paintL: 2.3, paintR: 0.82 };   // painted: the left window bay only (along 0.82..2.3); the wall left of it stays the scan
 var KH_ROOM_CENTRE = [0.07, -1.31];
 var KH_EXIT_D = 2.35, KH_EXIT_AL = 1.8;   // where the corridor opens into the room: beside the bed, in front of the left window
 // house model units: front door opening, plywood, the corridor (open at the back, z = tunnelBack after the shift)
@@ -139,7 +139,7 @@ var KH_ROOM_GLSL = [
     '  float dh = length(center.xz - uEyeL.xz);',
     '  float near = (1.0 - smoothstep(uNearR * 0.6, uNearR, dh)) * (1.0 - smoothstep(0.12, 0.35, center.y));',
     '  float a = color.a * mix(1.0, uNear, near * (1.0 - uWhite));',
-    '  float slab = (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 3.05) * step(-0.15, center.y) * step(center.y, 3.35);',
+    '  float slab = (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 2.27) * step(-0.15, center.y) * step(center.y, 3.35);',
     '  a *= 1.0 - uHide * slab;',                                     // painted curtains in front of the scan's own
     '  a *= 1.0 - uClip * step(2.32, d);',
     '  a *= 1.0 - step(1.45, d) * step(abs(al - 1.8), 0.75) * step(0.08, center.y) * step(center.y, 2.95);',   // a clear way in                            // from the corridor: no back wall in the way
@@ -172,7 +172,7 @@ var KH_ROOM_WGSL = [
     '  let dh = length(center.xz - uniform.uEyeL.xz);',
     '  let near = (1.0 - smoothstep(uniform.uNearR * 0.6, uniform.uNearR, dh)) * (1.0 - smoothstep(0.12, 0.35, center.y));',
     '  var a = col.a * mix(1.0, uniform.uNear, near * (1.0 - uniform.uWhite));',
-    '  let slab = (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 3.05) * step(-0.15, center.y) * step(center.y, 3.35);',
+    '  let slab = (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 2.27) * step(-0.15, center.y) * step(center.y, 3.35);',
     '  a = a * (1.0 - uniform.uHide * slab);',
     '  a = a * (1.0 - uniform.uClip * step(2.32, d));',
     '  a = a * (1.0 - step(1.45, d) * step(abs(al - 1.8), 0.75) * step(0.08, center.y) * step(center.y, 2.95));',
