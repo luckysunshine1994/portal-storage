@@ -17,7 +17,7 @@ var IsraelLibrary = pc.createScript('israelLibrary');
 
 var IL_GH = 'https://raw.githubusercontent.com/luckysunshine1994/portal-storage/main/';
 IsraelLibrary.attributes.add('voiceUrl', { type: 'string', default: IL_GH + 'audio/Israel_Belfast_Central_Library_Sanctuaries.mp3', title: 'Israel voice' });
-IsraelLibrary.attributes.add('voiceLength', { type: 'number', default: 199.2, title: 'Voice length (s) if the file has not loaded' });
+IsraelLibrary.attributes.add('voiceLength', { type: 'number', default: 201.3, title: 'Voice length (s) if the file has not loaded' });
 IsraelLibrary.attributes.add('volume', { type: 'number', default: 1, min: 0, max: 1, title: 'Voice volume' });
 // the door
 IsraelLibrary.attributes.add('doorAjar', { type: 'number', default: 14, title: 'Door: how far ajar at first (deg)' });
@@ -38,11 +38,11 @@ IsraelLibrary.attributes.add('bookshopFace', { type: 'vec3', default: [0, 0.074,
 IsraelLibrary.attributes.add('schoolUrl', { type: 'string', default: '', title: 'School of Sanctuary model (.glb; empty = skip)' });
 IsraelLibrary.attributes.add('schoolCount', { type: 'number', default: 111, title: 'Schools at most' });
 IsraelLibrary.attributes.add('schoolSize', { type: 'number', default: 1.2, title: 'Each school: width (m)' });
-IsraelLibrary.attributes.add('ceilingUrl', { type: 'string', default: '', title: 'Central Library inside (for the ceiling kaleidoscope; empty = skip)' });
-IsraelLibrary.attributes.add('ceilingTilt', { type: 'vec2', default: [0, 180], title: 'Ceiling scan: tilt X, Z' });
+IsraelLibrary.attributes.add('ceilingUrl', { type: 'string', default: IL_GH + 'GrandLibraryReadingRoomDec2026/reading-room-ceiling-45k.sog', title: 'Reading room ceiling only (for the kaleidoscope; empty = skip)' });
+IsraelLibrary.attributes.add('ceilingTilt', { type: 'vec2', default: [0, 0], title: 'Ceiling scan: tilt X, Z' });
 IsraelLibrary.attributes.add('ceilingScale', { type: 'number', default: 1, title: 'Ceiling scan: scale' });
-IsraelLibrary.attributes.add('ceilingGround', { type: 'vec3', default: [0, 0, 0], title: 'Ceiling scan: floor point under the middle of the ceiling (scan)' });
-IsraelLibrary.attributes.add('ceilingCut', { type: 'number', default: 3.2, title: 'Ceiling: keep only what is higher than this above the floor (m)' });
+IsraelLibrary.attributes.add('ceilingGround', { type: 'vec3', default: [0.95, -1.0, -4.2], title: 'Ceiling scan: floor point under the middle of the ceiling (scan)' });
+IsraelLibrary.attributes.add('ceilingCut', { type: 'number', default: 0, title: 'Ceiling: keep only what is higher than this above the floor (m)' });
 IsraelLibrary.attributes.add('kaleidoCopies', { type: 'number', default: 6, title: 'Kaleidoscope: copies around you' });
 IsraelLibrary.attributes.add('ormeauUrl', { type: 'string', default: IL_GH + 'OrmeauLibraryNov2026Stream5M/lod-meta.json', title: 'Ormeau Library outside' });
 IsraelLibrary.attributes.add('ormeauTilt', { type: 'vec2', default: [-0.75, 181], title: 'Ormeau Library: tilt X, Z' });
