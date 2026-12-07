@@ -24,11 +24,12 @@ IsraelLibrary.attributes.add('doorAjar', { type: 'number', default: 14, title: '
 IsraelLibrary.attributes.add('doorSwing', { type: 'number', default: 4, title: 'Door: slow swing either side (deg)' });
 IsraelLibrary.attributes.add('doorOpen', { type: 'number', default: 100, title: 'Door: fully open (deg)' });
 // places (scan coordinates; tilt like xrPortal's skateTiltX / Z; ground = a floor point where you arrive; face = the way you look)
-IsraelLibrary.attributes.add('outsideUrl', { type: 'string', default: '', title: 'Central Library outside (lod-meta.json or .sog; empty = skip)' });
+IsraelLibrary.attributes.add('outsideUrl', { type: 'string', default: IL_GH + 'BelfastCityLibraryOutdoorsPoorQualityDec2026Splat300K/lod-meta.json', title: 'Central Library outside (empty = skip)' });
+IsraelLibrary.attributes.add('outsideUp', { type: 'vec3', default: [-0.007, -0.9554, 0.2951], title: 'Outside: which way is up in the scan (not levelled; used instead of tilt)' });
 IsraelLibrary.attributes.add('outsideTilt', { type: 'vec2', default: [0, 180], title: 'Outside: tilt X, Z' });
-IsraelLibrary.attributes.add('outsideScale', { type: 'number', default: 1, title: 'Outside: scale' });
-IsraelLibrary.attributes.add('outsideGround', { type: 'vec3', default: [0, 0, 0], title: 'Outside: where you stand (scan)' });
-IsraelLibrary.attributes.add('outsideFace', { type: 'vec3', default: [0, 0, 1], title: 'Outside: looking towards (scan direction)' });
+IsraelLibrary.attributes.add('outsideScale', { type: 'number', default: 7.5, title: 'Outside: scale (guess: the front ~19 m tall)' });
+IsraelLibrary.attributes.add('outsideGround', { type: 'vec3', default: [2.101, 0.195, 0.189], title: 'Outside: across the road from the front (scan)' });
+IsraelLibrary.attributes.add('outsideFace', { type: 'vec3', default: [-0.489, -0.254, -0.834], title: 'Outside: towards the library front (scan direction)' });
 IsraelLibrary.attributes.add('bookshopUrl', { type: 'string', default: IL_GH + 'BookshopNov2026Stream5M/lod-meta.json', title: 'Bookshop' });
 IsraelLibrary.attributes.add('bookshopTilt', { type: 'vec2', default: [4.25, 179], title: 'Bookshop: tilt X, Z' });
 IsraelLibrary.attributes.add('bookshopScale', { type: 'number', default: 1, title: 'Bookshop: scale' });
@@ -317,7 +318,7 @@ IsraelLibrary.prototype._sceneDefs = function () {
         for (var k in extra || {}) d[k] = extra[k];
         list.push(d);
     };
-    add('outside', this.outsideUrl, 0, this.outsideTilt, this.outsideScale, this.outsideGround, this.outsideFace);
+    add('outside', this.outsideUrl, 0, this.outsideTilt, this.outsideScale, this.outsideGround, this.outsideFace, { up: this.outsideUp });
     add('bookshop', this.bookshopUrl, this.cueBookshop, this.bookshopTilt, this.bookshopScale, this.bookshopGround, this.bookshopFace);
     if (this.schoolUrl) list.push({ key: 'schools', model: this.schoolUrl, cue: this.cueSchools });
     add('ceiling', this.ceilingUrl, this.cueCeiling, this.ceilingTilt, this.ceilingScale, this.ceilingGround, new pc.Vec3(0, 0, 1), { kaleido: true });
@@ -389,7 +390,11 @@ IsraelLibrary.prototype._placeScene = function (S, spot) {
     var d = S.def, e = S.root, sc = d.scale || 1;
     e.setLocalScale(sc, sc, sc);
     e.setPosition(0, 0, 0);
-    e.setRotation(new pc.Quat().setFromEulerAngles(d.tilt.x, 0, d.tilt.y));
+    if (d.up && d.up.length() > 0.5) {                      // a scan that is not levelled: turn its own "up" to straight up
+        var u = d.up.clone().normalize(), ax = new pc.Vec3().cross(u, pc.Vec3.UP), sn = ax.length();
+        var ang = Math.atan2(sn, u.dot(pc.Vec3.UP)) * pc.math.RAD_TO_DEG;
+        e.setRotation(sn > 1e-6 ? new pc.Quat().setFromAxisAngle(ax.normalize(), ang) : new pc.Quat());
+    } else e.setRotation(new pc.Quat().setFromEulerAngles(d.tilt.x, 0, d.tilt.y));
     var wt = e.getWorldTransform();
     var fw = wt.transformVector(new pc.Vec3(d.face.x, d.face.y, d.face.z)); fw.y = 0; fw.normalize();
     var turn = (Math.atan2(spot.dir.x, spot.dir.z) - Math.atan2(fw.x, fw.z)) * pc.math.RAD_TO_DEG;
