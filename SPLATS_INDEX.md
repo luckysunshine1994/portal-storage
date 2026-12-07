@@ -7,6 +7,7 @@ Link format: `https://raw.githubusercontent.com/luckysunshine1994/portal-storage
 
 | Folder | What it is | Splats | Detail levels | Used in (PlayCanvas) | Added |
 |---|---|---|---|---|---|
+| `BelfastCityLibraryOutdoorsPoorQualityDec2026Splat300K` | **Belfast Central Library outdoors, poor quality (Dec 2026)**: street-level view of the library front on Royal Avenue (70 iPhone photos, 3 Oct 2026). Not cleaned in SuperSplat yet: still has the inside, sky fog, people, cars and the far back | 300,000 | 1 | Not used yet | 7 Dec 2026 |
 | `OrmeauLibraryNov2026Stream5M` | **Ormeau Library (Nov 2026)**: library front, bronze reading-figure sculpture, trees and road (Canon R6 III, 35mm, 19 Nov 2026), full 5 million, streamed | 5,000,000 (+2.5M, 1.25M, 600k, 300k, 150k levels) | 6 | Not used yet | 1 Dec 2026 |
 | `OrmeauLibraryNov2026Splat300K` | Ormeau Library (Nov 2026), cut to 300k | 300,000 | 1 | Not used yet (fallback) | 1 Dec 2026 |
 | `OrmeauParkBenchNov2026Stream5M` | **Ormeau Park bench (Nov 2026)**: bench in autumn leaves, woodland paths (Canon R6 III, 35mm, 19 Nov 2026), full 5 million, streamed | 5,000,000 (+2.5M, 1.25M, 600k, 300k, 150k levels) | 6 | **Ormeau Test** → `splatUrl` (streamed, budget 300k), since 1 Dec 2026 | 1 Dec 2026 |
@@ -82,6 +83,16 @@ Older entries were filled in from the files themselves; nothing in those folders
   - Not set: `skateYaw` (direction you face on entry) and the entry point; pick these on desktop in the Editor.
   - Library Test has no `skateScale`; use a project that has it (Ormeau Test or Lagan Test), or leave scale at 1 and the scene will be ~half size.
 - Roll back: these are new folders; deleting them (or just not linking them) changes nothing else.
+
+## Belfast Central Library outdoors, poor quality (Dec 2026): where it came from
+
+- Photos: 70 iPhone stills (17 Pro and 13 Pro, wide and ultrawide) taken 3 Oct 2026 on Royal Avenue; 3 Google Maps roof screenshots left out on purpose. Folder on the PC: `Downloads\wetransfer_library_2026-12-07_2106\`. Originals not changed.
+- Alignment: pycolmap 4.2.1, 70/70 photos placed, 0.66 px mean error, 45.8k points. World is not levelled (COLMAP default frame); level it in SuperSplat, not in PlayCanvas.
+- Training: LichtFeld Studio, MCMC, 30k steps, cap 300,000, SH degree 0 (base colour only), 7 Dec 2026. Source file: `Downloads\wetransfer_library_2026-12-07_2106\library_splat_30k_SH0_300k.ply` (20 MB).
+- Packed with splat-transform 3.10.1 (`-H 0`), one level. File names inside `lod-meta.json` and `0_0/meta.json` point at full raw.githubusercontent links, like the other folders. Size about 3.6 MB.
+- Why "poor quality": few photos (70) and no cleanup yet. Library front is sharp from the street side; edges, sky and anything behind the camera are smeary. A 4.6M SH3 version of the same scan stays on the PC only (`library_splat_30k_SH3_4.6M.ply`).
+- Placement values not measured yet.
+- Roll back: new folder only; deleting it (or not linking it) changes nothing else.
 
 ## How to swap a splat in a PlayCanvas project
 
