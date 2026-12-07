@@ -1,4 +1,5 @@
-// ormeau-gate.js v7  (Open to Stay - Tayo chapter, Lagan Test)  5 Dec 2026
+// ormeau-gate.js v8  (Open to Stay - Tayo chapter, Lagan Test)  7 Dec 2026
+// v8: Chapter 4 (israelLibrary, the bookshelf door) joins the arrows.
 // v7: park entry another 0.5 m closer to the bench; robin 2.5 cm further back; dogs turned round on the same stretch
 //     of road, so they come towards you.
 // v6: park entry halfway closer to the bench (bench still ahead on your left); robin turned 90 deg clockwise; the
@@ -379,7 +380,7 @@ OrmeauGate.prototype._placeGate = function () {
 };
 
 // ================= arrows: previous / next chapter, at every stop on the footprints =================
-var OG_CHAPTERS = ['door', 'gate', 'home'];
+var OG_CHAPTERS = ['door', 'gate', 'home', 'library'];
 
 OrmeauGate.prototype._textTex = function (w, h, draw) {
     var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -445,6 +446,7 @@ OrmeauGate.prototype._chDone = function (c) {
     if (c === 'door') return !!(g && g._started) || !!this._markUsed;
     if (c === 'gate') return !!this._v1On;
     if (c === 'home') return !kh || !kh.openDoorway || !!(kh._voiceOn || kh._state === 'done');
+    if (c === 'library') { var il = this.entity.script.israelLibrary; return !il || !il.openDoorway || !!(il._voiceOn || il._state === 'done'); }
     return true;
 };
 
@@ -467,6 +469,8 @@ OrmeauGate.prototype._storyActive = function () {
     if (g && g._started && !g._ended) return true;
     if (this._v1On && (this._phase === 'park' || this._phase === 'farm' || this._phase === 'gate')) return true;
     if (kh && (kh._state === 'open' || kh._state === 'inside')) return true;
+    var il = this.entity.script.israelLibrary;
+    if (il && (il._state === 'open' || il._state === 'inside')) return true;
     return false;
 };
 OrmeauGate.prototype._storyStarted = OrmeauGate.prototype._storyActive;
@@ -479,6 +483,7 @@ OrmeauGate.prototype._canChoose = function () {
     if (ph === 'return' || ph === 'next') return true;
     if (ph === 'gate') return !this._v1On && !this._inPark;
     if (ph === 'home') return !!(kh && kh._state === 'closed');
+    if (ph === 'lib') { var il = this.entity.script.israelLibrary; return !!(il && il._state === 'closed'); }
     return false;
 };
 
@@ -521,8 +526,11 @@ OrmeauGate.prototype._swapChoice = function (dir) {
     // a doorway is up: close it, open the next one
     if (prev === 'gate') { if (this._gate) this._gate.enabled = false; this._dropPark(); this._gateOn = false; }
     if (prev === 'home' && kh) kh.openDoorway(false);
+    var il = this.entity.script.israelLibrary;
+    if (prev === 'library' && il) il.openDoorway(false);
     if (next === 'gate') { this._showGate(true); this._prevSide = null; if (ph !== 'start') this._phase = 'gate'; }
     else if (next === 'home') { this._showGate(true, true); kh.openDoorway(true); if (ph !== 'start') this._phase = 'home'; }
+    else if (next === 'library') { this._showGate(true, true); il.openDoorway(true); if (ph !== 'start') this._phase = 'lib'; }
     else { this._showGate(false); if (ph !== 'start') { this._phase = 'start'; this._startShown = false; } }
 };
 
@@ -532,6 +540,7 @@ OrmeauGate.prototype._openChosen = function () {
     if (this._feet) this._feet.enabled = false;
     if (c === 'gate') this._toGate();
     else if (c === 'home') { this._phase = 'home'; this._showGate(true, true); if (kh) kh.openDoorway(true); }
+    else if (c === 'library') { var il = this.entity.script.israelLibrary; this._phase = 'lib'; this._showGate(true, true); if (il) il.openDoorway(true); }
     else if (c === 'door') {
         this._phase = 'start'; this._showGate(false); this._markUsed = true;
         var p = this._portal;
