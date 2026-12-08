@@ -1,4 +1,6 @@
-// israel-library.js v1  (Open to Stay - Israel chapter, Lagan Test)  7 Dec 2026
+// israel-library.js v2  (Open to Stay - Israel chapter, Lagan Test)  8 Dec 2026
+// v2: the ceiling moment is now Katya's 360 photo of the reading room: you stand in it for a few seconds, then the
+//     ceiling folds into a slowly turning, zooming kaleidoscope (mirrored wedges, floor and tables gone).
 // Fourth doorway: a secret bookshelf door, already ajar and slowly swinging. Touch it and it swings open; walk
 // through and Israel's voice starts. His words move you through the places (seconds into his recording):
 //    0.0  "I've been in Belfast now for 20 years"        Belfast Central Library, outside, across the road (when its scan is uploaded)
@@ -38,6 +40,10 @@ IsraelLibrary.attributes.add('bookshopFace', { type: 'vec3', default: [0, 0.074,
 IsraelLibrary.attributes.add('schoolUrl', { type: 'string', default: '', title: 'School of Sanctuary model (.glb; empty = skip)' });
 IsraelLibrary.attributes.add('schoolCount', { type: 'number', default: 111, title: 'Schools at most' });
 IsraelLibrary.attributes.add('schoolSize', { type: 'number', default: 1.2, title: 'Each school: width (m)' });
+IsraelLibrary.attributes.add('panoUrl', { type: 'string', default: IL_GH + 'GrandLibraryReadingRoomDec2026/reading-room-panorama-4096.jpg', title: 'Reading room 360 photo (kaleidoscope; empty = use the splat ceiling below)' });
+IsraelLibrary.attributes.add('panoTurn', { type: 'number', default: 0, title: '360 photo: turn (deg) so the dome sits where you want' });
+IsraelLibrary.attributes.add('kaleidoSegments', { type: 'number', default: 8, title: 'Kaleidoscope: mirrored wedges' });
+IsraelLibrary.attributes.add('kaleidoAfter', { type: 'number', default: 4, title: 'Kaleidoscope: plain room photo for (s) before it folds' });
 IsraelLibrary.attributes.add('ceilingUrl', { type: 'string', default: IL_GH + 'GrandLibraryReadingRoomDec2026/reading-room-ceiling-45k.sog', title: 'Reading room ceiling only (for the kaleidoscope; empty = skip)' });
 IsraelLibrary.attributes.add('ceilingTilt', { type: 'vec2', default: [0, 0], title: 'Ceiling scan: tilt X, Z' });
 IsraelLibrary.attributes.add('ceilingScale', { type: 'number', default: 1, title: 'Ceiling scan: scale' });
@@ -321,7 +327,8 @@ IsraelLibrary.prototype._sceneDefs = function () {
     add('outside', this.outsideUrl, 0, this.outsideTilt, this.outsideScale, this.outsideGround, this.outsideFace, { up: this.outsideUp });
     add('bookshop', this.bookshopUrl, this.cueBookshop, this.bookshopTilt, this.bookshopScale, this.bookshopGround, this.bookshopFace);
     if (this.schoolUrl) list.push({ key: 'schools', model: this.schoolUrl, cue: this.cueSchools });
-    add('ceiling', this.ceilingUrl, this.cueCeiling, this.ceilingTilt, this.ceilingScale, this.ceilingGround, new pc.Vec3(0, 0, 1), { kaleido: true });
+    if (this.panoUrl) list.push({ key: 'ceiling', pano: this.panoUrl, cue: this.cueCeiling });
+    else add('ceiling', this.ceilingUrl, this.cueCeiling, this.ceilingTilt, this.ceilingScale, this.ceilingGround, new pc.Vec3(0, 0, 1), { kaleido: true });
     add('ormeau', this.ormeauUrl, this.cueOrmeau, this.ormeauTilt, this.ormeauScale, this.ormeauGround, this.ormeauFace);
     list.sort(function (a, b) { return a.cue - b.cue; });
     if (list.length) list[0].cue = 0;
@@ -335,6 +342,7 @@ IsraelLibrary.prototype._loadScene = function (def) {
     var S = { def: def, ready: false, show: 0, ents: [] };
     this._scenes[def.key] = S;
     if (def.model) { this._loadSchools(S); return S; }
+    if (def.pano) { this._loadPano(S); return S; }
     var a = new pc.Asset('israel_' + def.key, 'gsplat', { url: def.url });
     this.app.assets.add(a);
     S.asset = a;
@@ -386,6 +394,7 @@ IsraelLibrary.prototype._hereSpot = function () {
 // tilt + scale (as in xrPortal), turned so `face` looks along spot.dir, `ground` put on the floor at spot.pos
 IsraelLibrary.prototype._placeScene = function (S, spot) {
     S.at = spot;
+    if (S.def.pano || S.def.model) return;
     if (!S.root || !S.ready) return;
     var d = S.def, e = S.root, sc = d.scale || 1;
     e.setLocalScale(sc, sc, sc);
@@ -506,6 +515,81 @@ IsraelLibrary.prototype._updateSchools = function (S, vt) {
         o.e.enabled = k > 0.001;
         if (o.e.enabled) o.e.setLocalScale(o.s * k, o.s * k, o.s * k);
     }
+};
+
+// ================= the reading room 360 photo, folding into a kaleidoscope =================
+var IL_PANO_FS = [
+    'precision highp float;',
+    'uniform sampler2D uTex; uniform float uAlpha; uniform float uK; uniform float uSeg; uniform float uSpin; uniform float uZoom; uniform float uTurn;',
+    'varying vec3 vDir;',
+    'const float PI = 3.14159265;',
+    'vec3 pano(float lon, float lat) { return texture2D(uTex, vec2(fract(lon / (2.0 * PI) + 0.5 + uTurn), clamp(0.5 - lat / PI, 0.001, 0.999))).rgb; }',
+    'void main() {',
+    '  vec3 d = normalize(vDir);',
+    '  float lon = atan(d.x, -d.z), lat = asin(clamp(d.y, -1.0, 1.0));',
+    '  vec3 plain = pano(lon, lat);',
+    '  vec3 col = plain;',
+    '  if (uK > 0.001) {',
+    '    float seg = 2.0 * PI / uSeg;',
+    '    float a = mod(lon + uSpin, seg); a = min(a, seg - a);',             // mirrored wedge
+    '    float t = 1.0 - abs(lat) / (0.5 * PI);',                                 // 0 at the top (and bottom), 1 at the horizon
+    '    float z = fract(t * 1.6 - uZoom);',                                     // rings that keep zooming in
+    '    float srcLat = 0.5 * PI - (0.03 + 0.62 * z) * 0.5 * PI;',               // only the ceiling: from the oculus to the coffers
+    '    vec3 k = pano(a * 2.0 + uSpin * 0.25, srcLat);',
+    '    float seam = smoothstep(0.0, 0.08, min(z, 1.0 - z));',                   // soften the ring joins
+    '    k = mix(pano(a * 2.0 + uSpin * 0.25, 0.5 * PI - 0.05), k, seam);',
+    '    col = mix(plain, k, uK);',
+    '  }',
+    '  gl_FragColor = vec4(col, uAlpha);',
+    '}'
+].join('\n');
+
+IsraelLibrary.prototype._loadPano = function (S) {
+    var self = this, p = this._portal, layers = this.app.scene.layers;
+    if (!this._panoLayer) {                                         // behind the splats: places dissolve over it
+        var L = new pc.Layer({ name: 'LibraryPano' });
+        var ref = p && p.riverInsideLayer ? layers.getTransparentIndex(p.riverInsideLayer) : layers.layerList.length - 1;
+        layers.insertTransparent(L, ref);
+        this._ensureCam(L);
+        this._panoLayer = L;
+    }
+    var m = new pc.ShaderMaterial({
+        uniqueName: 'ilPano',
+        vertexGLSL: 'attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; varying vec3 vDir; void main() { vDir = aPosition; gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }',
+        fragmentGLSL: IL_PANO_FS,
+        attributes: { aPosition: pc.SEMANTIC_POSITION }
+    });
+    m.blendType = pc.BLEND_NORMAL; m.depthTest = false; m.depthWrite = false; m.cull = pc.CULLFACE_NONE;
+    m.setParameter('uAlpha', 0); m.setParameter('uK', 0); m.update();
+    S.mat = m;
+    var e = new pc.Entity('IsraelReadingRoom');
+    e.addComponent('render', { type: 'sphere', material: m, castShadows: false, layers: [this._panoLayer.id] });
+    e.setLocalScale(40, 40, 40);
+    this.app.root.addChild(e);
+    S.root = e;
+    var a = new pc.Asset('israelPano', 'texture', { url: S.def.pano }, { mipmaps: true });
+    S.asset = a;
+    a.ready(function () { if (self._scenes.ceiling !== S) return; a.resource.addressU = pc.ADDRESS_REPEAT; a.resource.addressV = pc.ADDRESS_CLAMP_TO_EDGE; m.setParameter('uTex', a.resource); S.ready = true; });
+    a.on('error', function (err) { console.error('israelLibrary: 360 photo failed:', err); S.failed = true; });
+    this.app.assets.add(a); this.app.assets.load(a);
+};
+
+IsraelLibrary.prototype._updatePano = function (S, vt) {
+    if (!S.mat) return;
+    var st = this._stencil();
+    if (S.mat.stencilFront !== st) { S.mat.stencilFront = S.mat.stencilBack = st; S.mat.update(); }
+    S.root.setPosition(this.entity.getPosition());
+    S.root.enabled = S.ready && S.show > 0.002;
+    if (!S.ready) return;
+    var e = S.t0 !== undefined ? this._time - S.t0 : 0, ka = Math.max(0, this.kaleidoAfter);
+    var k = pc.math.clamp((e - ka) / 5, 0, 1); k = k * k * (3 - 2 * k);
+    var m = S.mat;
+    m.setParameter('uAlpha', S.show);
+    m.setParameter('uK', k);
+    m.setParameter('uSeg', Math.max(3, Math.round(this.kaleidoSegments)));
+    m.setParameter('uSpin', e * 0.05);
+    m.setParameter('uZoom', Math.max(0, e - ka) * 0.06);
+    m.setParameter('uTurn', this.panoTurn / 360);
 };
 
 // ================= the book he hid =================
@@ -635,6 +719,7 @@ IsraelLibrary.prototype._update = function (dt) {
         S.show = want * (1 - fade);
         if (S.def.kaleido) self._updateKaleido(S, vt < 0 ? 0 : vt);
         if (S.def.model) self._updateSchools(S, vt);
+        else if (S.def.pano) self._updatePano(S, vt);
         else self._sceneParams(S);
         // lighter until you are in; full detail for the place you are in
         S.ents.forEach(function (e) {
