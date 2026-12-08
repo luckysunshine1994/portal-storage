@@ -1,4 +1,6 @@
-// israel-library.js v2  (Open to Stay - Israel chapter, Lagan Test)  8 Dec 2026
+// israel-library.js v3  (Open to Stay - Israel chapter, Lagan Test)  8 Dec 2026
+// v3: outside the Central Library you now stand much closer to the front; at 1:39 you stand in the reading room
+//     itself (walls, columns, ceiling; tables, chairs and people taken out) instead of the kaleidoscope.
 // v2: the ceiling moment is now Katya's 360 photo of the reading room: you stand in it for a few seconds, then the
 //     ceiling folds into a slowly turning, zooming kaleidoscope (mirrored wedges, floor and tables gone).
 // Fourth doorway: a secret bookshelf door, already ajar and slowly swinging. Touch it and it swings open; walk
@@ -30,7 +32,7 @@ IsraelLibrary.attributes.add('outsideUrl', { type: 'string', default: IL_GH + 'B
 IsraelLibrary.attributes.add('outsideUp', { type: 'vec3', default: [-0.007, -0.9554, 0.2951], title: 'Outside: which way is up in the scan (not levelled; used instead of tilt)' });
 IsraelLibrary.attributes.add('outsideTilt', { type: 'vec2', default: [0, 180], title: 'Outside: tilt X, Z' });
 IsraelLibrary.attributes.add('outsideScale', { type: 'number', default: 7.5, title: 'Outside: scale (guess: the front ~19 m tall)' });
-IsraelLibrary.attributes.add('outsideGround', { type: 'vec3', default: [2.101, 0.195, 0.189], title: 'Outside: across the road from the front (scan)' });
+IsraelLibrary.attributes.add('outsideGround', { type: 'vec3', default: [1.416, -0.16, -0.979], title: 'Outside: close to the front, ~7 m (scan)' });
 IsraelLibrary.attributes.add('outsideFace', { type: 'vec3', default: [-0.489, -0.254, -0.834], title: 'Outside: towards the library front (scan direction)' });
 IsraelLibrary.attributes.add('bookshopUrl', { type: 'string', default: IL_GH + 'BookshopNov2026Stream5M/lod-meta.json', title: 'Bookshop' });
 IsraelLibrary.attributes.add('bookshopTilt', { type: 'vec2', default: [4.25, 179], title: 'Bookshop: tilt X, Z' });
@@ -40,11 +42,13 @@ IsraelLibrary.attributes.add('bookshopFace', { type: 'vec3', default: [0, 0.074,
 IsraelLibrary.attributes.add('schoolUrl', { type: 'string', default: '', title: 'School of Sanctuary model (.glb; empty = skip)' });
 IsraelLibrary.attributes.add('schoolCount', { type: 'number', default: 111, title: 'Schools at most' });
 IsraelLibrary.attributes.add('schoolSize', { type: 'number', default: 1.2, title: 'Each school: width (m)' });
-IsraelLibrary.attributes.add('panoUrl', { type: 'string', default: IL_GH + 'GrandLibraryReadingRoomDec2026/reading-room-panorama-4096.jpg', title: 'Reading room 360 photo (kaleidoscope; empty = use the splat ceiling below)' });
+IsraelLibrary.attributes.add('panoUrl', { type: 'string', default: '', title: 'Reading room 360 photo kaleidoscope (empty = stand in the reading room scan instead)' });
 IsraelLibrary.attributes.add('panoTurn', { type: 'number', default: 0, title: '360 photo: turn (deg) so the dome sits where you want' });
 IsraelLibrary.attributes.add('kaleidoSegments', { type: 'number', default: 8, title: 'Kaleidoscope: mirrored wedges' });
 IsraelLibrary.attributes.add('kaleidoAfter', { type: 'number', default: 4, title: 'Kaleidoscope: plain room photo for (s) before it folds' });
-IsraelLibrary.attributes.add('ceilingUrl', { type: 'string', default: IL_GH + 'GrandLibraryReadingRoomDec2026/reading-room-ceiling-45k.sog', title: 'Reading room ceiling only (for the kaleidoscope; empty = skip)' });
+IsraelLibrary.attributes.add('ceilingUrl', { type: 'string', default: IL_GH + 'GrandLibraryReadingRoomDec2026/reading-room-no-tables-300k.sog', title: 'Reading room: walls, columns, ceiling, no tables (empty = skip)' });
+IsraelLibrary.attributes.add('readingKaleido', { type: 'boolean', default: false, title: 'Reading room as the splat kaleidoscope (needs the ceiling-only file)' });
+IsraelLibrary.attributes.add('ceilingFace', { type: 'vec3', default: [0, 0, 1], title: 'Reading room: looking towards the arched door (scan)' });
 IsraelLibrary.attributes.add('ceilingTilt', { type: 'vec2', default: [0, 0], title: 'Ceiling scan: tilt X, Z' });
 IsraelLibrary.attributes.add('ceilingScale', { type: 'number', default: 1, title: 'Ceiling scan: scale' });
 IsraelLibrary.attributes.add('ceilingGround', { type: 'vec3', default: [0.95, -1.0, -4.2], title: 'Ceiling scan: floor point under the middle of the ceiling (scan)' });
@@ -328,7 +332,7 @@ IsraelLibrary.prototype._sceneDefs = function () {
     add('bookshop', this.bookshopUrl, this.cueBookshop, this.bookshopTilt, this.bookshopScale, this.bookshopGround, this.bookshopFace);
     if (this.schoolUrl) list.push({ key: 'schools', model: this.schoolUrl, cue: this.cueSchools });
     if (this.panoUrl) list.push({ key: 'ceiling', pano: this.panoUrl, cue: this.cueCeiling });
-    else add('ceiling', this.ceilingUrl, this.cueCeiling, this.ceilingTilt, this.ceilingScale, this.ceilingGround, new pc.Vec3(0, 0, 1), { kaleido: true });
+    else add('ceiling', this.ceilingUrl, this.cueCeiling, this.ceilingTilt, this.ceilingScale, this.ceilingGround, this.ceilingFace, { kaleido: this.readingKaleido });
     add('ormeau', this.ormeauUrl, this.cueOrmeau, this.ormeauTilt, this.ormeauScale, this.ormeauGround, this.ormeauFace);
     list.sort(function (a, b) { return a.cue - b.cue; });
     if (list.length) list[0].cue = 0;
