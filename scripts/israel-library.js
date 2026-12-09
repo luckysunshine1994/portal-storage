@@ -1,4 +1,9 @@
-// israel-library.js v4  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// israel-library.js v5  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// v5: bookshop and Ormeau Library are now one fixed file each, cut for where you stand: full detail close to you
+//     (sculpture, pillar, tree trunk, leaves at your feet), lighter further away, and nothing that cannot be seen from
+//     there (behind shelves, behind the trunk, the far side of the library). Bookshop: you start on the dark-blue
+//     carpet at the last crossroads. Ormeau: a step right and forward, under the tree, sculpture front-left.
+//     Schools appear at 66 s ("one of the streams is the School of Sanctuary"), nearer the far building.
 // v4: first place is the 360 photo of the neoclassical library hall with the dome (no splat outside); the door opens
 //     wider (swings to 125 deg, door 15% bigger); schools = the Irish schoolyard scan, facing the red-brick school; bookshop is
 //     the fixed 300k version (no streaming while you walk), you arrive at the crossroads halfway down the aisle facing
@@ -18,7 +23,7 @@
 //   19.6  "the library provided that space for me"      the bookshop: you stand on the yellow mat facing down the long aisle
 //   22    "I would pick a book, read"                   an open book appears in front of you ...
 //   43    "hide it somewhere"                           ... and slides into the shelf beside you
-//   57.5  "I joined Belfast City of Sanctuary"          one school appears, then 111 schools around you (when the model is uploaded)
+//   66    "one of the streams is the School of Sanctuary"  the schoolyard, at its far end
 //   99.5  "Higher education ... opened their doors"     the Central Library ceiling as a slow kaleidoscope (when its scan is uploaded)
 //  120.5  "the Libraries of Sanctuary stream"           Ormeau Library: beside the bronze reading woman and the tree, facing the library
 //   end   everything dissolves back to your room and the footprints.
@@ -47,15 +52,15 @@ IsraelLibrary.attributes.add('outsideTilt', { type: 'vec2', default: [0, 180], t
 IsraelLibrary.attributes.add('outsideScale', { type: 'number', default: 7.5, title: 'Outside: scale (guess: the front ~19 m tall)' });
 IsraelLibrary.attributes.add('outsideGround', { type: 'vec3', default: [1.416, -0.16, -0.979], title: 'Outside: close to the front, ~7 m (scan)' });
 IsraelLibrary.attributes.add('outsideFace', { type: 'vec3', default: [-0.489, -0.254, -0.834], title: 'Outside: towards the library front (scan direction)' });
-IsraelLibrary.attributes.add('bookshopUrl', { type: 'string', default: IL_GH + 'BookshopNov2026Splat300K/lod-meta.json', title: 'Bookshop (300k, fixed: smooth)' });
+IsraelLibrary.attributes.add('bookshopUrl', { type: 'string', default: IL_GH + 'BookshopViewDec2026/bookshop-view-286k.sog', title: 'Bookshop (cut for the start spot, 286k)' });
 IsraelLibrary.attributes.add('bookshopTilt', { type: 'vec2', default: [4.25, 179], title: 'Bookshop: tilt X, Z' });
 IsraelLibrary.attributes.add('bookshopScale', { type: 'number', default: 1, title: 'Bookshop: scale' });
-IsraelLibrary.attributes.add('bookshopGround', { type: 'vec3', default: [-1.379, 1.251, -5.107], title: 'Bookshop: the crossroads halfway down the aisle (scan)' });
+IsraelLibrary.attributes.add('bookshopGround', { type: 'vec3', default: [-1.079, 1.734, 0.924], title: 'Bookshop: on the dark-blue carpet at the last crossroads (scan)' });
 IsraelLibrary.attributes.add('bookshopFace', { type: 'vec3', default: [-1, -0.017, 0.001], title: 'Bookshop: facing the wall of the hidden book (yellow mat to your left, barrel end to your right)' });
 IsraelLibrary.attributes.add('schoolyardUrl', { type: 'string', default: IL_GH + 'IrishSchoolyardAutumnDec2026/schoolyard-autumn-300k.sog', title: 'Schoolyard scan (empty = the model below)' });
-IsraelLibrary.attributes.add('schoolyardGround', { type: 'vec3', default: [7.36, 0.02, 3.32], title: 'Schoolyard: ~4 m from the red-brick school, glass booth behind you (scan)' });
-IsraelLibrary.attributes.add('schoolyardFace', { type: 'vec3', default: [0.908, 0, 0.419], title: 'Schoolyard: facing the school (scan)' });
-IsraelLibrary.attributes.add('ormeauHdUrl', { type: 'string', default: IL_GH + 'OrmeauLibraryNov2026Stream5M_extra/ormeau-sculpture-tree-hd-70k.sog', title: 'Ormeau Library: sculpture, pillar and tree trunk at full detail' });
+IsraelLibrary.attributes.add('schoolyardGround', { type: 'vec3', default: [4.5, 0.16, -13], title: 'Schoolyard: at the far end, ~10 m from the far building (scan)' });
+IsraelLibrary.attributes.add('schoolyardFace', { type: 'vec3', default: [-0.301, 0, -0.954], title: 'Schoolyard: facing the far building (scan)' });
+IsraelLibrary.attributes.add('ormeauHdUrl', { type: 'string', default: '', title: 'Ormeau Library: extra detail patch (empty = none; the view file has it)' });
 IsraelLibrary.attributes.add('schoolUrl', { type: 'string', default: '', title: 'School of Sanctuary model (.glb; empty = skip)' });
 IsraelLibrary.attributes.add('schoolCount', { type: 'number', default: 111, title: 'Schools at most' });
 IsraelLibrary.attributes.add('schoolSize', { type: 'number', default: 1.2, title: 'Each school: width (m)' });
@@ -71,16 +76,16 @@ IsraelLibrary.attributes.add('ceilingScale', { type: 'number', default: 1, title
 IsraelLibrary.attributes.add('ceilingGround', { type: 'vec3', default: [0.95, -1.0, -4.2], title: 'Ceiling scan: floor point under the middle of the ceiling (scan)' });
 IsraelLibrary.attributes.add('ceilingCut', { type: 'number', default: 0, title: 'Ceiling: keep only what is higher than this above the floor (m)' });
 IsraelLibrary.attributes.add('kaleidoCopies', { type: 'number', default: 6, title: 'Kaleidoscope: copies around you' });
-IsraelLibrary.attributes.add('ormeauUrl', { type: 'string', default: IL_GH + 'OrmeauLibraryNov2026Stream5M/lod-meta.json', title: 'Ormeau Library outside' });
+IsraelLibrary.attributes.add('ormeauUrl', { type: 'string', default: IL_GH + 'OrmeauLibraryViewDec2026/ormeau-view-362k.sog', title: 'Ormeau Library outside (cut for the start spot, 362k)' });
 IsraelLibrary.attributes.add('ormeauTilt', { type: 'vec2', default: [-0.75, 181], title: 'Ormeau Library: tilt X, Z' });
 IsraelLibrary.attributes.add('ormeauScale', { type: 'number', default: 1.9, title: 'Ormeau Library: scale' });
-IsraelLibrary.attributes.add('ormeauGround', { type: 'vec3', default: [0.211, 0.649, -0.992], title: 'Ormeau Library: beside the sculpture and the tree (scan)' });
+IsraelLibrary.attributes.add('ormeauGround', { type: 'vec3', default: [0.969, 0.658, -0.676], title: 'Ormeau Library: under the tree, sculpture front-left (scan)' });
 IsraelLibrary.attributes.add('ormeauFace', { type: 'vec3', default: [-0.129, -0.011, 0.992], title: 'Ormeau Library: towards the library (scan)' });
 // timing (s into his voice)
 IsraelLibrary.attributes.add('cueBookshop', { type: 'number', default: 19.6, title: 'Bookshop from (s)' });
 IsraelLibrary.attributes.add('cueBook', { type: 'number', default: 22, title: 'Open book appears (s)' });
 IsraelLibrary.attributes.add('cueHide', { type: 'number', default: 43, title: 'Book slides into the shelf (s)' });
-IsraelLibrary.attributes.add('cueSchools', { type: 'number', default: 57.5, title: 'Schools from (s)' });
+IsraelLibrary.attributes.add('cueSchools', { type: 'number', default: 66, title: 'Schools from (s)' });
 IsraelLibrary.attributes.add('cueSchoolsMany', { type: 'number', default: 74, title: '1 school becomes 111 (s)' });
 IsraelLibrary.attributes.add('cueCeiling', { type: 'number', default: 99.5, title: 'Ceiling kaleidoscope from (s)' });
 IsraelLibrary.attributes.add('cueOrmeau', { type: 'number', default: 120.5, title: 'Ormeau Library from (s)' });
@@ -413,7 +418,7 @@ IsraelLibrary.prototype._sceneDefs = function () {
     else if (this.schoolUrl) list.push({ key: 'schools', model: this.schoolUrl, cue: this.cueSchools });
     if (this.panoUrl) list.push({ key: 'ceiling', pano: this.panoUrl, cue: this.cueCeiling });
     else add('ceiling', this.ceilingUrl, this.cueCeiling, this.ceilingTilt, this.ceilingScale, this.ceilingGround, this.ceilingFace, { kaleido: this.readingKaleido });
-    add('ormeau', this.ormeauUrl, this.cueOrmeau, this.ormeauTilt, this.ormeauScale, this.ormeauGround, this.ormeauFace, { hd: this.ormeauHdUrl, holes: [[0.7, -0.45, 0.36, -0.556, 0.714], [1.6, 0.2, 0.32, -1.28, 0.689]] });
+    add('ormeau', this.ormeauUrl, this.cueOrmeau, this.ormeauTilt, this.ormeauScale, this.ormeauGround, this.ormeauFace, this.ormeauHdUrl ? { hd: this.ormeauHdUrl, holes: [[0.7, -0.45, 0.36, -0.556, 0.714], [1.6, 0.2, 0.32, -1.28, 0.689]] } : undefined);
     list.sort(function (a, b) { return a.cue - b.cue; });
     if (list.length) list[0].cue = 0;
     return list;
