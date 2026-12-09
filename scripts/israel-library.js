@@ -1,4 +1,6 @@
-// israel-library.js v8  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// israel-library.js v9  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// v9: the bookshelf slides sideways into the wall on the left when touched (Door motion = slide), then is gone for good;
+//     only the frame stays. Swinging is still there (Door motion = swing). Door smaller: size 0.82 = 1.67 m tall opening.
 // v8: the first place loads (hidden) as soon as you step off the footprints and dissolves in as the door opens.
 //     Bookshop: the shelf in front of you at the scan's full detail (book spines, the piles).
 // v7: the voice no longer stops when you open the door. The first place loads only once the door has swung open and
@@ -56,8 +58,12 @@ IsraelLibrary.attributes.add('volume', { type: 'number', default: 1, min: 0, max
 IsraelLibrary.attributes.add('doorAjar', { type: 'number', default: 14, title: 'Door: how far ajar at first (deg)' });
 IsraelLibrary.attributes.add('doorSwing', { type: 'number', default: 4, title: 'Door: slow swing either side (deg)' });
 IsraelLibrary.attributes.add('doorModelUrl', { type: 'string', default: IL_GH + 'props/israel/secret-bookcase-door.glb', title: 'Door model (.glb; empty = boxes)' });
-IsraelLibrary.attributes.add('doorOpen', { type: 'number', default: 125, title: 'Door: fully open (deg)' });
-IsraelLibrary.attributes.add('doorScale', { type: 'number', default: 1.15, title: 'Door: size (1.15 = model door 0.92 m wide, 2.34 m tall)' });
+IsraelLibrary.attributes.add('doorOpen', { type: 'number', default: 125, title: 'Door: fully open (deg) - swing only' });
+IsraelLibrary.attributes.add('doorMotion', { type: 'string', default: 'slide', enum: [{ 'slide into the wall (left)': 'slide' }, { 'swing open': 'swing' }], title: 'Door: how it opens' });
+IsraelLibrary.attributes.add('doorSlideAjar', { type: 'number', default: 0.05, title: 'Slide: open a crack at first (m)' });
+IsraelLibrary.attributes.add('doorSlideSway', { type: 'number', default: 0.015, title: 'Slide: slow sway either side (m)' });
+IsraelLibrary.attributes.add('doorSlideTime', { type: 'number', default: 3.2, title: 'Slide: seconds to disappear into the wall' });
+IsraelLibrary.attributes.add('doorScale', { type: 'number', default: 0.82, title: 'Door: size (0.82 = opening 0.65 m wide, 1.67 m tall; 1.15 = 2.34 m tall)' });
 IsraelLibrary.attributes.add('firstPanoUrl', { type: 'string', default: '', title: 'First place: 360 photo (empty = the first scan below; was LibraryHallDomePanoramaDec2026/library-hall-dome-panorama-4096.jpg)' });
 IsraelLibrary.attributes.add('firstPanoTurn', { type: 'number', default: 0, title: 'First 360 photo: turn (deg)' });
 // places (scan coordinates; tilt like xrPortal's skateTiltX / Z; ground = a floor point where you arrive; face = the way you look)
@@ -164,6 +170,10 @@ IsraelLibrary.prototype.initialize = function () {
     this._props = new pc.Layer({ name: 'LibraryProps' });
     this.app.scene.layers.push(this._props);
     this._ensureCam(this._props);
+    // drawn after the props: an invisible 'wall pocket' first, then the sliding shelf, so the shelf vanishes into the wall
+    this._pocket = new pc.Layer({ name: 'LibraryDoorPocket', opaqueSortMode: pc.SORTMODE_MANUAL });
+    this.app.scene.layers.push(this._pocket);
+    this._ensureCam(this._pocket);
     this._au = new Audio();
     this._au.crossOrigin = 'anonymous'; this._au.preload = 'none'; this._au.src = this.voiceUrl; this._au.volume = this.volume;
     this._au.addEventListener('error', function () { self._noAudio = true; });
@@ -256,7 +266,7 @@ IsraelLibrary.prototype._buildDoor = function () {
     root.addChild(hinge);
     var pe = new pc.Entity('LibraryDoorPanel');
     hinge.addChild(pe);
-    this._door = { root: root, hinge: hinge, panel: pe, Wo: Wo, Ho: Ho, ang: this.doorAjar, openT: -1, scale: dsc };
+    this._door = { root: root, hinge: hinge, panel: pe, Wo: Wo, Ho: Ho, ang: this.doorAjar, openT: -1, scale: dsc, hx: -Wo / 2 + (model ? 0.003 : 0) };
     if (model) this._loadDoorModel(root, pe, Wo); else this._buildDoorBoxes(root, pe);
     this._buildDoorMask(root, Wo, Ho);
 };
@@ -279,9 +289,11 @@ IsraelLibrary.prototype._loadDoorModel = function (root, pe, Wo) {
         inst.destroy();
         var done = [];
         [leaf, frame].forEach(function (e) {
+            var inPocket = e === leaf;
             e.findComponents('render').forEach(function (r) {
-                r.layers = [self._props.id]; r.castShadows = false;
+                r.layers = [inPocket ? self._pocket.id : self._props.id]; r.castShadows = false;
                 r.meshInstances.forEach(function (mi) {
+                    if (inPocket) mi.drawOrder = 10;
                     var m = mi.material;
                     if (!m || done.indexOf(m) !== -1) return;
                     done.push(m);
@@ -301,7 +313,7 @@ IsraelLibrary.prototype._loadDoorModel = function (root, pe, Wo) {
 };
 
 IsraelLibrary.prototype._buildDoorBoxes = function (root, pe) {
-    if (this._door) { this._door.Wo = 0.92; this._door.Ho = 2.05; this._door.hinge.setLocalPosition(-0.46, 0.005, 0); }
+    if (this._door) { this._door.Wo = 0.92; this._door.Ho = 2.05; this._door.hx = -0.46; this._door.hinge.setLocalPosition(-0.46, 0.005, 0); }
     var dev = this.app.graphicsDevice, rnd = OtsFx._rng(404);
     var Wo = 0.92, Ho = 2.05, D = 0.28, grey = [0.27, 0.255, 0.235], wood = [0.66, 0.47, 0.30], dark = [0.2, 0.19, 0.18];
     // frame (local: x right, y up, +z towards you; doorway plane at z = 0)
@@ -348,11 +360,22 @@ IsraelLibrary.prototype._buildDoorBoxes = function (root, pe) {
             x += w + 0.002;
         }
     }
-    pe.addComponent('render', { meshInstances: [new pc.MeshInstance(IsraelLibrary.boxMesh(dev, pb), mat)], layers: [this._props.id], castShadows: false });
+    var pmi = new pc.MeshInstance(IsraelLibrary.boxMesh(dev, pb), mat); pmi.drawOrder = 10;
+    pe.addComponent('render', { meshInstances: [pmi], layers: [this._pocket.id], castShadows: false });
 };
 
 IsraelLibrary.prototype._buildDoorMask = function (root, Wo, Ho) {
     var dev = this.app.graphicsDevice;
+    // wall pocket: an invisible box left of the opening that only writes depth, drawn just before the shelf.
+    // Passthrough and the frame still show; the shelf is hidden wherever it has slid into the wall.
+    var ob = IsraelLibrary.boxMesh(dev, [{ c: [-Wo / 2 - 0.6 - 0.0005, Ho / 2 + 0.05, -0.16], s: [1.2, Ho + 0.3, 0.42], k: [0, 0, 0] }]);
+    var om = new pc.StandardMaterial();
+    om.redWrite = om.greenWrite = om.blueWrite = om.alphaWrite = false; om.depthWrite = true; om.cull = pc.CULLFACE_NONE; om.update();
+    var omi = new pc.MeshInstance(ob, om); omi.drawOrder = 0;
+    var oe = new pc.Entity('LibraryDoorPocket');
+    oe.addComponent('render', { meshInstances: [omi], layers: [this._pocket.id], castShadows: false });
+    root.addChild(oe);
+    this._door.pocket = oe;
     // doorway mask (writes the stencil like xrPortal's mask plane): the place shows through the opening
     var p = this._portal;
     if (p && p.portalMaskLayer) {
@@ -371,7 +394,7 @@ IsraelLibrary.prototype._buildDoorMask = function (root, Wo, Ho) {
     }
     // a little light for the props
     var lr = new pc.Entity('LibraryLight');
-    lr.addComponent('light', { type: 'directional', color: new pc.Color(1, 0.96, 0.9), intensity: 0.9, castShadows: false, layers: [this._props.id] });
+    lr.addComponent('light', { type: 'directional', color: new pc.Color(1, 0.96, 0.9), intensity: 0.9, castShadows: false, layers: [this._props.id, this._pocket.id] });
     lr.setEulerAngles(45, 30, 0);
     this.app.root.addChild(lr);
 };
@@ -436,7 +459,23 @@ IsraelLibrary.prototype._updateDoor = function () {
         if (k >= 1 && !this._placesOn) this._startPlaces();
     }
     Dr.ang = ang;
-    Dr.hinge.setLocalEulerAngles(0, -ang, 0);                // negative: the free edge comes towards you
+    if (this.doorMotion === 'slide') {                       // slides left into the wall, then is gone
+        var full = Dr.Wo + 0.01, sl;
+        if (Dr.openT < 0) sl = this.doorSlideAjar + (this._armed ? this.doorSlideSway * Math.sin((this._time - this._armT) * 0.55) : 0);
+        else {
+            if (Dr.slFrom === undefined) Dr.slFrom = Dr.sl || 0;
+            var ks = pc.math.clamp((this._time - Dr.openT) / Math.max(0.5, this.doorSlideTime), 0, 1);
+            ks = ks * ks * (3 - 2 * ks);                         // heavy: eases in and out
+            sl = Dr.slFrom + (full - Dr.slFrom) * ks;
+            if (ks >= 1 && Dr.panel.enabled) { Dr.panel.enabled = false; if (Dr.pocket) Dr.pocket.enabled = false; }
+        }
+        Dr.sl = sl;
+        Dr.hinge.setLocalEulerAngles(0, 0, 0);
+        Dr.hinge.setLocalPosition(Dr.hx - sl, 0.005, 0);
+    } else {
+        if (Dr.pocket) Dr.pocket.enabled = false;
+        Dr.hinge.setLocalEulerAngles(0, -ang, 0);            // negative: the free edge comes towards you
+    }
     // touch: a fingertip on the shelves or the free edge
     if (this._state === 'closed') {
         var sun = this.entity.script.laganSunset, tips = (sun && sun._fingertips) ? sun._fingertips() : [];
@@ -960,6 +999,7 @@ IsraelLibrary.prototype._update = function (dt) {
     this._time += dt;
     if (!this._og || this._state === 'off' || this._state === 'done') return;
     this._ensureCam(this._props);
+    this._ensureCam(this._pocket);
     this._updateDoor();
     this._updateCrossing();
     var vt = this._vt(), defs = this._sceneDefs(), self = this;
