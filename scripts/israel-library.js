@@ -757,23 +757,12 @@ IsraelLibrary.prototype._buildBook = function () {
     ];
     var mat = new pc.StandardMaterial();
     mat.diffuse = new pc.Color(1, 1, 1); mat.diffuseVertexColor = true;
-    mat.emissive = new pc.Color(1, 1, 1); mat.emissiveVertexColor = true; mat.emissiveIntensity = 0.35;
+    mat.emissive = new pc.Color(1, 0.86, 0.62); mat.emissiveVertexColor = true; mat.emissiveIntensity = 0.35;   // warm glow
     mat.useMetalness = true; mat.metalness = 0; mat.gloss = 0.3; mat.update();
     var body = new pc.Entity('IsraelBookBody');
     body.addComponent('render', { meshInstances: [new pc.MeshInstance(IsraelLibrary.boxMesh(dev, boxes), mat)], layers: [this._props.id], castShadows: false });
     root.addChild(body);
-    var gm = new pc.StandardMaterial();                                    // soft warm halo
-    gm.diffuse = new pc.Color(0, 0, 0); gm.emissive = new pc.Color(1, 0.78, 0.42); gm.useLighting = false;
-    gm.blendType = pc.BLEND_ADDITIVE; gm.opacity = 0; gm.depthWrite = false; gm.cull = pc.CULLFACE_NONE; gm.update();
-    var halo = new pc.Entity('IsraelBookHalo');
-    halo.addComponent('render', { type: 'box', material: gm, layers: [this._props.id], castShadows: false });
-    halo.setLocalScale(T + 0.03, H + 0.03, D + 0.03);
-    root.addChild(halo);
-    var halo2 = new pc.Entity('IsraelBookHalo2');
-    halo2.addComponent('render', { type: 'box', material: gm, layers: [this._props.id], castShadows: false });
-    halo2.setLocalScale(T + 0.07, H + 0.07, D + 0.07);
-    root.addChild(halo2);
-    this._book = { e: root, mat: mat, gm: gm, H: H, D: D, grab: null, back: 1, p: null };
+    this._book = { e: root, mat: mat, H: H, D: D, grab: null, back: 1, p: null };
     var self = this, xr = this.app.xr;
     if (xr && xr.input) {
         this._bookStart = function (src) {
@@ -841,10 +830,10 @@ IsraelLibrary.prototype._updateBook = function (vt) {
     // glow: rises as it slides out, breathes, fades as it sinks into the other shelf
     var glow = out * (1 - sm((vt - this.cueHide - 1.5) / 3)) * (0.75 + 0.25 * Math.sin(this._time * 2.2)) * S.show;
     if (B.grab) glow = Math.max(glow, 0.6);
-    B.gm.opacity = 0.16 * glow; B.gm.update();
-    B.mat.emissiveIntensity = 0.3 + 0.9 * glow; B.mat.update();
+    B.mat.emissiveIntensity = 0.3 + 1.1 * glow;
     var st = this._stencil();
-    [B.mat, B.gm].forEach(function (m) { if (m.stencilFront !== st) { m.stencilFront = m.stencilBack = st; m.update(); } });
+    if (B.mat.stencilFront !== st) B.mat.stencilFront = B.mat.stencilBack = st;
+    B.mat.update();
 };
 
 // ================= walking in, voice, stencil =================
