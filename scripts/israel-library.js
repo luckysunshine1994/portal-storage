@@ -1,4 +1,6 @@
-// israel-library.js v7  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// israel-library.js v8  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// v8: the first place loads (hidden) as soon as you step off the footprints and dissolves in as the door opens.
+//     Bookshop: the shelf in front of you at the scan's full detail (book spines, the piles).
 // v7: the voice no longer stops when you open the door. The first place loads only once the door has swung open and
 //     dissolves in as you walk through (nothing loads while the door sways). The book is Katya's ancient brown book,
 //     lying on top of the books on a shelf in front of you; while he talks about it, it pulses with warm white light.
@@ -65,7 +67,7 @@ IsraelLibrary.attributes.add('outsideTilt', { type: 'vec2', default: [4.8, 0], t
 IsraelLibrary.attributes.add('outsideScale', { type: 'number', default: 1, title: 'First scan: scale' });
 IsraelLibrary.attributes.add('outsideGround', { type: 'vec3', default: [0, -0.345, -9], title: 'First scan: dome hall, entering the far chamber (scan)' });
 IsraelLibrary.attributes.add('outsideFace', { type: 'vec3', default: [0, 0, -1], title: 'First scan: facing on, away from the big room (scan direction)' });
-IsraelLibrary.attributes.add('bookshopUrl', { type: 'string', default: IL_GH + 'BookshopSpotDec2026/bookshop-spot-219k.sog', title: 'Bookshop (what you see from the spot, 219k)' });
+IsraelLibrary.attributes.add('bookshopUrl', { type: 'string', default: IL_GH + 'BookshopSpotDec2026/bookshop-spot-titles-274k.sog', title: 'Bookshop (what you see from the spot; shelf in front at full detail, 274k)' });
 IsraelLibrary.attributes.add('bookshopTilt', { type: 'vec2', default: [4.25, 179], title: 'Bookshop: tilt X, Z' });
 IsraelLibrary.attributes.add('bookshopScale', { type: 'number', default: 1, title: 'Bookshop: scale' });
 IsraelLibrary.attributes.add('bookshopGround', { type: 'vec3', default: [-1.079, 1.734, 0.924], title: 'Bookshop: on the dark-blue carpet at the last crossroads (scan)' });
@@ -410,6 +412,7 @@ IsraelLibrary.prototype._arm = function () {
     if (this._armed) return;
     this._armed = true; this._armT = this._time;
     this._startVoice();
+    this._preloadFirst();
 };
 
 IsraelLibrary.prototype._touchDoor = function () {
@@ -418,6 +421,7 @@ IsraelLibrary.prototype._touchDoor = function () {
     this._state = 'open';
     this._door.openT = this._time;
     this._door.from = this._door.ang;
+    this._startPlaces();                                    // the first place dissolves in as the door swings open
 };
 
 IsraelLibrary.prototype._updateDoor = function () {
@@ -493,6 +497,7 @@ IsraelLibrary.prototype._loadScene = function (def) {
             e.addComponent('gsplat', { asset: a, layers: [layer.id] });
             if (e.gsplat.setWorkBufferModifier) e.gsplat.setWorkBufferModifier({ glsl: IL_DISSOLVE_GLSL, wgsl: IL_DISSOLVE_WGSL });
             e.gsplat.lodRangeMin = def.kaleido ? 4 : 5; e.gsplat.lodRangeMax = 5;
+            if (S.hidden) e.gsplat.enabled = false;              // loaded early, shown when the door opens
             S.ents.push(e);
         }
         if (def.hd) {                                           // finest-level patch (sculpture, pillar, tree trunk), same frame
@@ -869,11 +874,21 @@ IsraelLibrary.prototype._updateBook = function (vt) {
 };
 
 // ================= walking in, voice, stencil =================
+// stepped off the footprints: the first place starts loading, hidden, so it is there when the door opens
+IsraelLibrary.prototype._preloadFirst = function () {
+    var defs = this._sceneDefs();
+    if (!defs.length || this._scenes[defs[0].key]) return;
+    var S = this._loadScene(defs[0]);
+    S.hidden = true;
+    S.at = this._firstSpot();
+};
+
 IsraelLibrary.prototype._prepFirst = function () {
     var defs = this._sceneDefs();
     if (!defs.length) return;
     var S = this._loadScene(defs[0]);
-    S.at = this._firstSpot();
+    S.hidden = false;
+    if (!S.at) S.at = this._firstSpot();
     S.t0 = this._time;                                      // dissolves in, stroke by stroke
     this._cur = defs[0].key;
 };
