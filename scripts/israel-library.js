@@ -1,4 +1,9 @@
-// israel-library.js v6  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// israel-library.js v7  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// v7: the voice no longer stops when you open the door. The first place loads only once the door has swung open and
+//     dissolves in as you walk through (nothing loads while the door sways). The book is Katya's ancient brown book,
+//     lying on top of the books on a shelf in front of you; while he talks about it, it pulses with warm white light.
+//     Touch it (or pinch / trigger near it) and it carefully slides out and moves to another shelf; again, a third.
+//     If nobody moves it, it hides itself once when he says "hide it somewhere".
 // v6: Israel's new edit (v6 cut 2, 3:55). His voice starts and the door starts to sway as soon as you step off the
 //     footprints (it stays still until then). Places follow the new timings. Dome hall: you start 2.5 m further back.
 //     Bookshop: only what you can see from where you stand, sharp close by, fading out to your own room ~4 m away.
@@ -101,6 +106,8 @@ IsraelLibrary.attributes.add('stepOff', { type: 'number', default: 0.35, title: 
 IsraelLibrary.attributes.add('cueOrmeau', { type: 'number', default: 158.8, title: 'Ormeau Library from (s)' });
 IsraelLibrary.attributes.add('changeTime', { type: 'number', default: 4, title: 'One place dissolves into the next over (s)' });
 IsraelLibrary.attributes.add('bookUrl', { type: 'string', default: '', title: 'Old open-book splat (unused)' });
+IsraelLibrary.attributes.add('bookModelUrl', { type: 'string', default: IL_GH + 'props/israel/ancient-brown-book.glb', title: 'The book he hides (.glb)' });
+IsraelLibrary.attributes.add('bookGlowEnd', { type: 'number', default: 80, title: 'The book stops pulsing (s)' });
 
 var IL_DISSOLVE_GLSL = [
     'uniform float uShow; uniform float uCut; uniform float uCutDir; uniform float uWob; uniform float uTime; uniform vec4 uHole0; uniform vec4 uHole1; uniform vec4 uHoleY;',
@@ -178,6 +185,7 @@ IsraelLibrary.prototype.initialize = function () {
         var k = e.key;
         if (k === 'l' || k === 'L') self.openDoorway(true);
         else if (k === ';') self._touchDoor();
+        else if (k === 'b' || k === 'B') self._bookTouched();
         else if (k === "'") { self._inside = true; self._enter(); }
         else if ((k === 'j' || k === 'J') && self._voiceOn && self._state !== 'done') { self._t0 -= 10; if (!self._au.paused) self._au.currentTime += 10; }
     };
@@ -380,9 +388,8 @@ IsraelLibrary.prototype.openDoorway = function (on) {
     if (this._state === 'done') return;
     if (!this._door) this._buildDoor();
     this._door.root.enabled = true;
-    if (this._state === 'off') { this._state = 'closed'; this._openEye = null; this._au.preload = 'auto'; this._au.load(); }
-    this._placeDoor();
-    this._prepFirst();                                      // the first place shows through the gap, light
+    if (this._state === 'off') { this._state = 'closed'; this._openEye = null; this._placesOn = false; this._au.preload = 'auto'; this._au.load(); }
+    this._placeDoor();                                      // the first place loads once the door is open (see _updateDoor)
 };
 
 IsraelLibrary.prototype._placeDoor = function () {
@@ -411,7 +418,6 @@ IsraelLibrary.prototype._touchDoor = function () {
     this._state = 'open';
     this._door.openT = this._time;
     this._door.from = this._door.ang;
-    this._au.preload = 'auto'; this._au.load();
 };
 
 IsraelLibrary.prototype._updateDoor = function () {
@@ -421,7 +427,10 @@ IsraelLibrary.prototype._updateDoor = function () {
     var ang;
     if (this._state === 'closed' && !this._armed) this._checkStepOff();
     if (Dr.openT < 0) ang = this.doorAjar + (this._armed ? this.doorSwing * Math.sin((this._time - this._armT) * 0.55) : 0);   // still, then slowly swinging
-    else { var k = pc.math.clamp((this._time - Dr.openT) / 2.8, 0, 1); k = 1 - Math.pow(1 - k, 3); ang = Dr.from + (this.doorOpen - Dr.from) * k; }
+    else {
+        var k = pc.math.clamp((this._time - Dr.openT) / 2.8, 0, 1); k = 1 - Math.pow(1 - k, 3); ang = Dr.from + (this.doorOpen - Dr.from) * k;
+        if (k >= 1 && !this._placesOn) this._startPlaces();
+    }
     Dr.ang = ang;
     Dr.hinge.setLocalEulerAngles(0, -ang, 0);                // negative: the free edge comes towards you
     // touch: a fingertip on the shelves or the free edge
@@ -740,39 +749,51 @@ IsraelLibrary.prototype._updatePano = function (S, vt) {
 };
 
 // ================= the book he hid =================
-// A closed book standing on the shelf in front of you (from where the bookshop arrives). At cueBook it slides out a
-// little, leans as if about to fall, and glows. Pinch (hands) or trigger (controllers) near it to take it; let go and it
-// floats back to its place. At cueHide it moves to another shelf, lower and to the left, and sinks in; the glow fades.
+// Katya's ancient brown book, lying on top of the books on a shelf in front of you (where the bookshop arrives).
+// While he talks about it (cueBook .. bookGlowEnd) it pulses with warm white light. Touch it, or pinch / trigger near
+// it, and it carefully slides out, crosses and slides in on top of the books of another shelf; again, a third one.
+// If nobody has moved it, it hides itself once at cueHide. Slots measured in the scan from the carpet (m):
+// [ahead (book centre), to the right, height of the book tops].
+IsraelLibrary.BOOK_SLOTS = [[0.66, 0.30, 1.09], [0.67, -0.32, 1.497], [0.66, 0.72, 0.697]];
+IsraelLibrary.BOOK_SIZE = 0.22;                                          // width of the cover (m)
+
 IsraelLibrary.prototype._buildBook = function () {
-    var dev = this.app.graphicsDevice, T = 0.04, H = 0.23, D = 0.16;      // thickness (across), height, depth (into shelf)
-    var root = new pc.Entity('IsraelBook');
+    var self = this, root = new pc.Entity('IsraelBook');
     this.app.root.addChild(root);
-    var cover = [0.16, 0.26, 0.2], gold = [0.85, 0.68, 0.3], page = [0.93, 0.89, 0.78];
-    var boxes = [
-        { c: [0, 0, 0], s: [T, H, D], k: cover },                        // the book (spine at -z: faces you)
-        { c: [0, 0, 0.004], s: [T - 0.008, H - 0.012, D - 0.004], k: page }, // page block peeking at top/back
-        { c: [0, H * 0.32, -D / 2 - 0.0015], s: [T * 0.92, 0.012, 0.003], k: gold },
-        { c: [0, -H * 0.32, -D / 2 - 0.0015], s: [T * 0.92, 0.012, 0.003], k: gold },
-        { c: [0, H * 0.12, -D / 2 - 0.0015], s: [T * 0.6, 0.035, 0.003], k: gold }
-    ];
-    var mat = new pc.StandardMaterial();
-    mat.diffuse = new pc.Color(1, 1, 1); mat.diffuseVertexColor = true;
-    mat.emissive = new pc.Color(1, 0.86, 0.62); mat.emissiveVertexColor = true; mat.emissiveIntensity = 0.35;   // warm glow
-    mat.useMetalness = true; mat.metalness = 0; mat.gloss = 0.3; mat.update();
-    var body = new pc.Entity('IsraelBookBody');
-    body.addComponent('render', { meshInstances: [new pc.MeshInstance(IsraelLibrary.boxMesh(dev, boxes), mat)], layers: [this._props.id], castShadows: false });
-    root.addChild(body);
-    this._book = { e: root, mat: mat, H: H, D: D, grab: null, back: 1, p: null };
-    var self = this, xr = this.app.xr;
+    this._book = { e: root, slot: 0, from: null, moveT: -1, mis: [], mats: [], ready: false, moved: false, cool: 0 };
+    if (!this.bookModelUrl) return;
+    var a = new pc.Asset('israelBookModel', 'container', { url: this.bookModelUrl });
+    this.app.assets.add(a);
+    this._book.asset = a;
+    a.ready(function () {
+        var B = self._book; if (!B || B.asset !== a) return;
+        var inst = a.resource.instantiateRenderEntity();
+        // the model: cover 1.9 wide (x), 0.41 thick (y), 1.41 deep (z), centred
+        var sc = IsraelLibrary.BOOK_SIZE / 1.9;
+        inst.setLocalScale(sc, sc, sc);
+        inst.setLocalPosition(0, 0.205 * sc, 0);                         // its underside at the entity origin
+        root.addChild(inst);
+        B.half = { x: 0.95 * sc, y: 0.41 * sc, z: 0.71 * sc };
+        inst.findComponents('render').forEach(function (r) {
+            r.layers = [self._props.id]; r.castShadows = false;
+            r.meshInstances.forEach(function (mi) {
+                var m = mi.material;
+                if (B.mats.indexOf(m) === -1) { m.emissive = new pc.Color(0.001, 0.001, 0.001); m.update(); B.mats.push(m); }
+                B.mis.push(mi);
+            });
+        });
+        B.ready = true;
+    });
+    a.on('error', function (e) { console.warn('israelLibrary: book model failed:', e); });
+    this.app.assets.load(a);
+    var xr = this.app.xr;
     if (xr && xr.input) {
         this._bookStart = function (src) {
             var B = self._book; if (!B || !B.live) return;
-            var hp = self._srcPos(src); if (!hp) return;
-            if (hp.distance(B.e.getPosition()) < 0.18) { B.grab = src; B.grabOff = B.e.getPosition().clone().sub(hp); }
+            var hp = self._srcPos(src);
+            if (hp && hp.distance(B.e.getPosition()) < 0.22) self._bookTouched();
         };
-        this._bookEnd = function (src) { var B = self._book; if (B && B.grab === src) { B.grab = null; B.back = 0; B.from = B.e.getPosition().clone(); B.fromR = B.e.getRotation().clone(); } };
         xr.input.on('selectstart', this._bookStart);
-        xr.input.on('selectend', this._bookEnd);
     }
 };
 
@@ -789,51 +810,62 @@ IsraelLibrary.prototype._srcPos = function (src) {
 IsraelLibrary.prototype._dropBook = function () {
     if (!this._book) return;
     var xr = this.app.xr;
-    if (xr && xr.input && this._bookStart) { xr.input.off('selectstart', this._bookStart); xr.input.off('selectend', this._bookEnd); }
+    if (xr && xr.input && this._bookStart) xr.input.off('selectstart', this._bookStart);
     try { this._book.e.destroy(); } catch (e) { }
+    try { if (this._book.asset) { this._book.asset.unload(); this.app.assets.remove(this._book.asset); } } catch (e2) { }
     this._book = null;
+};
+
+// a touch: it moves on to the next slot (not while already moving)
+IsraelLibrary.prototype._bookTouched = function () {
+    var B = this._book;
+    if (!B || !B.live || B.moveT >= 0 || this._time < B.cool) return;
+    B.from = B.slot; B.slot = (B.slot + 1) % IsraelLibrary.BOOK_SLOTS.length; B.moveT = this._time; B.moved = true;
 };
 
 IsraelLibrary.prototype._updateBook = function (vt) {
     var S = this._scenes.bookshop;
-    var live = S && S.ready && S.at && vt >= this.cueBook - 1 && (this._cur === 'bookshop' || this._prevKey === 'bookshop');
-    if (!live) { if (this._book && (!S || vt > this.cueHide + 8 || vt < this.cueBook - 2)) this._dropBook(); if (this._book) this._book.e.enabled = false; return; }
+    var live = !!(S && S.ready && S.at && (this._cur === 'bookshop' || this._prevKey === 'bookshop'));
+    if (!live) { if (this._book) this._dropBook(); return; }
     if (!this._book) this._buildBook();
-    var B = this._book; B.live = true; B.e.enabled = S.show > 0.02;
-    var sp = S.at, dir = sp.dir, rt = new pc.Vec3().cross(dir, pc.Vec3.UP).normalize(), y0 = sp.pos.y;
-    var slot = function (ahead, side, board) { var q = sp.pos.clone().add(dir.clone().mulScalar(ahead)).add(rt.clone().mulScalar(side)); q.y = y0 + board + B.H / 2; return q; };
-    var face = Math.atan2(dir.x, dir.z) * pc.math.RAD_TO_DEG;           // spine (-z) towards you
-    var A = slot(0.61 + B.D / 2, 0.15, 1.12), Aout = slot(0.61 + B.D / 2 - 0.075, 0.15, 1.12);
-    var Bin = slot(0.72 + B.D / 2 + 0.01, -0.38, 0.77), Bout = slot(0.72 + B.D / 2 - 0.14, -0.38, 0.77);
+    var B = this._book; B.live = true;
+    B.e.enabled = S.show > 0.3;
+    var sp = S.at, dir = sp.dir, rt = new pc.Vec3().cross(dir, pc.Vec3.UP).normalize();
+    var spot = function (i, out) {
+        var q = IsraelLibrary.BOOK_SLOTS[i], v = sp.pos.clone().add(dir.clone().mulScalar(q[0] - (out || 0))).add(rt.clone().mulScalar(q[1]));
+        v.y = sp.pos.y + q[2] + 0.002; return v;
+    };
+    if (vt >= this.cueHide && !B.moved) this._bookTouched();             // he hides it
+    var pos, tilt = 0, yaw = Math.atan2(dir.x, dir.z) * pc.math.RAD_TO_DEG;
     var sm = function (x) { x = pc.math.clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-    var out = sm((vt - this.cueBook) / 1.6), hide = sm((vt - this.cueHide) / 3.5);
-    var pos, lean;
-    if (hide <= 0) { pos = new pc.Vec3().lerp(A, Aout, out); lean = 9 * out + 1.5 * out * Math.sin(this._time * 1.7); }
-    else {                                                              // out, across, in
-        var u = hide, mid1 = Aout.clone(), mid2 = Bout.clone();
-        if (u < 0.35) pos = new pc.Vec3().lerp(B.lastShelf || Aout, mid2, sm(u / 0.35));
-        else pos = new pc.Vec3().lerp(mid2, Bin, sm((u - 0.35) / 0.65));
-        lean = 9 * (1 - sm(u / 0.3));
-        if (u < 0.35) pos.y += Math.sin(u / 0.35 * Math.PI) * 0.06;
+    if (B.moveT >= 0) {
+        var u = (this._time - B.moveT) / 3.2;                            // out (0.9 s), across (1.4 s), in (0.9 s)
+        var a0 = spot(B.from), a1 = spot(B.from, 0.2), b1 = spot(B.slot, 0.2), b0 = spot(B.slot);
+        if (u < 0.28) { pos = new pc.Vec3().lerp(a0, a1, sm(u / 0.28)); tilt = 6 * sm(u / 0.28); }
+        else if (u < 0.72) { var w = sm((u - 0.28) / 0.44); pos = new pc.Vec3().lerp(a1, b1, w); pos.y += Math.sin(w * Math.PI) * 0.05; tilt = 6; }
+        else { pos = new pc.Vec3().lerp(b1, b0, sm((u - 0.72) / 0.28)); tilt = 6 * (1 - sm((u - 0.72) / 0.28)); }
+        if (u >= 1) { B.moveT = -1; B.cool = this._time + 0.8; pos = b0; tilt = 0; }
+    } else pos = spot(B.slot);
+    B.e.setPosition(pos);
+    B.e.setEulerAngles(tilt, yaw, 0);
+    // a fingertip on it
+    if (B.ready && B.moveT < 0 && this._time >= B.cool) {
+        var sun = this.entity.script.laganSunset, tips = (sun && sun._fingertips) ? sun._fingertips() : [];
+        if (tips.length) {
+            var inv = B.e.getWorldTransform().clone().invert(), h = B.half;
+            for (var i = 0; i < tips.length; i++) {
+                var q = inv.transformPoint(tips[i]);
+                if (Math.abs(q.x) < h.x + 0.03 && q.y > -0.02 && q.y < h.y + 0.04 && Math.abs(q.z) < h.z + 0.03) { this._bookTouched(); break; }
+            }
+        }
     }
-    if (hide <= 0) B.lastShelf = pos.clone();
-    var rot = new pc.Quat().setFromEulerAngles(0, face, 0).mul(new pc.Quat().setFromEulerAngles(-lean, 0, 0));
-    if (B.grab && hide < 0.05) {
-        var hp = this._srcPos(B.grab);
-        if (hp) { B.e.setPosition(hp.clone().add(B.grabOff)); if (B.grab.getRotation && B.grab.grip) B.e.setRotation(B.grab.getRotation()); }
-    } else if (B.back < 1 && hide <= 0) {
-        B.back = Math.min(1, B.back + 1 / 60 / 1.0);                      // ~1 s back to the shelf
-        var k = sm(B.back), cur = new pc.Vec3().lerp(B.from, pos, k), q = new pc.Quat().slerp(B.fromR, rot, k);
-        cur.y += Math.sin(k * Math.PI) * 0.04;
-        B.e.setPosition(cur); B.e.setRotation(q);
-    } else { B.e.setPosition(pos); B.e.setRotation(rot); }
-    // glow: rises as it slides out, breathes, fades as it sinks into the other shelf
-    var glow = out * (1 - sm((vt - this.cueHide - 1.5) / 3)) * (0.75 + 0.25 * Math.sin(this._time * 2.2)) * S.show;
-    if (B.grab) glow = Math.max(glow, 0.6);
-    B.mat.emissiveIntensity = 0.3 + 1.1 * glow;
+    // pulse: warm white light while he talks about it
+    var on = pc.math.clamp((vt - this.cueBook) / 1.5, 0, 1) * (1 - pc.math.clamp((vt - this.bookGlowEnd) / 4, 0, 1));
+    var p = on * (0.55 + 0.45 * Math.sin(this._time * 2.6)) * S.show;
+    var em = [1.0 * p, 0.93 * p, 0.75 * p];
     var st = this._stencil();
-    if (B.mat.stencilFront !== st) B.mat.stencilFront = B.mat.stencilBack = st;
-    B.mat.update();
+    B.mis.forEach(function (mi) { mi.setParameter('material_emissive', em); mi.setParameter('material_emissiveIntensity', 1.4); });
+    if (B.st !== st) { B.st = st; B.mats.forEach(function (m) { m.stencilFront = m.stencilBack = st; m.update(); }); }
 };
 
 // ================= walking in, voice, stencil =================
@@ -842,8 +874,16 @@ IsraelLibrary.prototype._prepFirst = function () {
     if (!defs.length) return;
     var S = this._loadScene(defs[0]);
     S.at = this._firstSpot();
-    S.show = 1;
+    S.t0 = this._time;                                      // dissolves in, stroke by stroke
     this._cur = defs[0].key;
+};
+
+// the door has swung open (or you walked in): the places start
+IsraelLibrary.prototype._startPlaces = function () {
+    if (this._placesOn) return;
+    this._placesOn = true;
+    var vt = this._vt(), defs = this._sceneDefs();
+    if (defs.length && (vt < 0 || defs.length < 2 || vt < defs[1].cue)) this._prepFirst();
 };
 
 IsraelLibrary.prototype._updateCrossing = function () {
@@ -860,6 +900,7 @@ IsraelLibrary.prototype._updateCrossing = function () {
 
 IsraelLibrary.prototype._enter = function () {
     if (this._state === 'closed' || this._state === 'open') this._state = 'inside';
+    this._startPlaces();
     this._startVoice();
 };
 
@@ -908,6 +949,7 @@ IsraelLibrary.prototype._update = function (dt) {
     this._updateCrossing();
     var vt = this._vt(), defs = this._sceneDefs(), self = this;
     if (!defs.length) return;
+    if (!this._placesOn) { this._applyStencil(); return; }   // voice may run; nothing loads until the door is open
     // which place now, which next
     var t = vt < 0 ? 0 : vt, ci = 0;
     for (var i = 0; i < defs.length; i++) if (t >= defs[i].cue && !(this._scenes[defs[i].key] && this._scenes[defs[i].key].failed)) ci = i;
@@ -928,6 +970,7 @@ IsraelLibrary.prototype._update = function (dt) {
     Object.keys(this._scenes).forEach(function (key) {
         var S = self._scenes[key];
         var want = key === self._cur ? 1 : 0;
+        if (key === self._cur && !S.ready && S.t0 !== undefined) S.t0 = self._time;   // dissolve in once it is loaded
         if (key === self._cur && S.t0 !== undefined) want = pc.math.clamp((self._time - S.t0 - ct * 0.35) / (ct * 0.65), 0, 1);
         if (key === self._prevKey) want = 1 - pc.math.clamp((self._time - self._prevT0) / (ct * 0.65), 0, 1);
         if (vt < 0 && key === self._cur) want = 1;
