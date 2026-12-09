@@ -1,4 +1,5 @@
 // israel-library.js v5  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// v5: first place is the 3D dome hall (Katya's .spz): you stand in the far chamber, your back to the big room.
 // v5: bookshop and Ormeau Library are now one fixed file each, cut for where you stand: full detail close to you
 //     (sculpture, pillar, tree trunk, leaves at your feet), lighter further away, and nothing that cannot be seen from
 //     there (behind shelves, behind the trunk, the far side of the library). Bookshop: you start on the dark-blue
@@ -43,15 +44,15 @@ IsraelLibrary.attributes.add('doorSwing', { type: 'number', default: 4, title: '
 IsraelLibrary.attributes.add('doorModelUrl', { type: 'string', default: IL_GH + 'props/israel/secret-bookcase-door.glb', title: 'Door model (.glb; empty = boxes)' });
 IsraelLibrary.attributes.add('doorOpen', { type: 'number', default: 125, title: 'Door: fully open (deg)' });
 IsraelLibrary.attributes.add('doorScale', { type: 'number', default: 1.15, title: 'Door: size (1.15 = model door 0.92 m wide, 2.34 m tall)' });
-IsraelLibrary.attributes.add('firstPanoUrl', { type: 'string', default: IL_GH + 'LibraryHallDomePanoramaDec2026/library-hall-dome-panorama-4096.jpg', title: 'First place: 360 photo (empty = the outside scan below)' });
+IsraelLibrary.attributes.add('firstPanoUrl', { type: 'string', default: '', title: 'First place: 360 photo (empty = the first scan below; was LibraryHallDomePanoramaDec2026/library-hall-dome-panorama-4096.jpg)' });
 IsraelLibrary.attributes.add('firstPanoTurn', { type: 'number', default: 0, title: 'First 360 photo: turn (deg)' });
 // places (scan coordinates; tilt like xrPortal's skateTiltX / Z; ground = a floor point where you arrive; face = the way you look)
-IsraelLibrary.attributes.add('outsideUrl', { type: 'string', default: IL_GH + 'BelfastCityLibraryOutdoorsPoorQualityDec2026Splat300K/lod-meta.json', title: 'Central Library outside (empty = skip)' });
-IsraelLibrary.attributes.add('outsideUp', { type: 'vec3', default: [-0.007, -0.9554, 0.2951], title: 'Outside: which way is up in the scan (not levelled; used instead of tilt)' });
-IsraelLibrary.attributes.add('outsideTilt', { type: 'vec2', default: [0, 180], title: 'Outside: tilt X, Z' });
-IsraelLibrary.attributes.add('outsideScale', { type: 'number', default: 7.5, title: 'Outside: scale (guess: the front ~19 m tall)' });
-IsraelLibrary.attributes.add('outsideGround', { type: 'vec3', default: [1.416, -0.16, -0.979], title: 'Outside: close to the front, ~7 m (scan)' });
-IsraelLibrary.attributes.add('outsideFace', { type: 'vec3', default: [-0.489, -0.254, -0.834], title: 'Outside: towards the library front (scan direction)' });
+IsraelLibrary.attributes.add('outsideUrl', { type: 'string', default: IL_GH + 'LibraryHallDomeDec2026/dome-far-room-322k.sog', title: 'First place scan: dome hall (old: BelfastCityLibraryOutdoorsPoorQualityDec2026Splat300K/lod-meta.json)' });
+IsraelLibrary.attributes.add('outsideUp', { type: 'vec3', default: [0, 0, 0], title: 'First scan: which way is up (0,0,0 = use tilt; old outside scan: -0.007, -0.9554, 0.2951)' });
+IsraelLibrary.attributes.add('outsideTilt', { type: 'vec2', default: [4.8, 0], title: 'First scan: tilt X, Z (dome hall: levels the far chamber floor)' });
+IsraelLibrary.attributes.add('outsideScale', { type: 'number', default: 1, title: 'First scan: scale' });
+IsraelLibrary.attributes.add('outsideGround', { type: 'vec3', default: [0, -0.49, -11.5], title: 'First scan: dome hall far chamber (scan)' });
+IsraelLibrary.attributes.add('outsideFace', { type: 'vec3', default: [0, 0, -1], title: 'First scan: facing on, away from the big room (scan direction)' });
 IsraelLibrary.attributes.add('bookshopUrl', { type: 'string', default: IL_GH + 'BookshopViewDec2026/bookshop-view-286k.sog', title: 'Bookshop (cut for the start spot, 286k)' });
 IsraelLibrary.attributes.add('bookshopTilt', { type: 'vec2', default: [4.25, 179], title: 'Bookshop: tilt X, Z' });
 IsraelLibrary.attributes.add('bookshopScale', { type: 'number', default: 1, title: 'Bookshop: scale' });
