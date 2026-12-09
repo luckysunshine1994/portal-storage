@@ -862,9 +862,9 @@ IsraelLibrary.prototype._updateBook = function (vt) {
     // pulse: warm white light while he talks about it
     var on = pc.math.clamp((vt - this.cueBook) / 1.5, 0, 1) * (1 - pc.math.clamp((vt - this.bookGlowEnd) / 4, 0, 1));
     var p = on * (0.55 + 0.45 * Math.sin(this._time * 2.6)) * S.show;
-    var em = [1.0 * p, 0.93 * p, 0.75 * p];
+    var em = [0.62 * p, 0.55 * p, 0.38 * p];                            // warm white, keeps the leather showing
     var st = this._stencil();
-    B.mis.forEach(function (mi) { mi.setParameter('material_emissive', em); mi.setParameter('material_emissiveIntensity', 1.4); });
+    B.mis.forEach(function (mi) { mi.setParameter('material_emissive', em); mi.setParameter('material_emissiveIntensity', 1); });
     if (B.st !== st) { B.st = st; B.mats.forEach(function (m) { m.stencilFront = m.stencilBack = st; m.update(); }); }
 };
 
