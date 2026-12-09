@@ -1,4 +1,7 @@
-// israel-library.js v3  (Open to Stay - Israel chapter, Lagan Test)  8 Dec 2026
+// israel-library.js v4  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// v4: the bookshelf door is now the photo-textured model of the real secret door (props/israel/secret-bookcase-door.glb):
+//     177 books cut from Katya's photos, gnome, leather pull loop, grey frame. Shows the photo's own colours (unlit).
+//     Empty 'Door model' = the old door built from boxes.
 // v3: outside the Central Library you now stand much closer to the front; at 1:39 you stand in the reading room
 //     itself (walls, columns, ceiling; tables, chairs and people taken out) instead of the kaleidoscope.
 // v2: the ceiling moment is now Katya's 360 photo of the reading room: you stand in it for a few seconds, then the
@@ -26,6 +29,7 @@ IsraelLibrary.attributes.add('volume', { type: 'number', default: 1, min: 0, max
 // the door
 IsraelLibrary.attributes.add('doorAjar', { type: 'number', default: 14, title: 'Door: how far ajar at first (deg)' });
 IsraelLibrary.attributes.add('doorSwing', { type: 'number', default: 4, title: 'Door: slow swing either side (deg)' });
+IsraelLibrary.attributes.add('doorModelUrl', { type: 'string', default: IL_GH + 'props/israel/secret-bookcase-door.glb', title: 'Door model (.glb; empty = boxes)' });
 IsraelLibrary.attributes.add('doorOpen', { type: 'number', default: 100, title: 'Door: fully open (deg)' });
 // places (scan coordinates; tilt like xrPortal's skateTiltX / Z; ground = a floor point where you arrive; face = the way you look)
 IsraelLibrary.attributes.add('outsideUrl', { type: 'string', default: IL_GH + 'BelfastCityLibraryOutdoorsPoorQualityDec2026Splat300K/lod-meta.json', title: 'Central Library outside (empty = skip)' });
@@ -195,10 +199,63 @@ IsraelLibrary.prototype._vcMat = function () {
 };
 
 IsraelLibrary.prototype._buildDoor = function () {
-    var dev = this.app.graphicsDevice, rnd = OtsFx._rng(404);
-    var Wo = 0.92, Ho = 2.05, D = 0.28, grey = [0.27, 0.255, 0.235], wood = [0.66, 0.47, 0.30], dark = [0.2, 0.19, 0.18];
+    var dev = this.app.graphicsDevice, model = !!this.doorModelUrl;
+    var Wo = model ? 0.796 : 0.92, Ho = model ? 2.033 : 2.05;     // model: 0.79 x 2.03 leaf + 3 mm gaps
     var root = new pc.Entity('LibraryDoor');
     this.app.root.addChild(root);
+    var hinge = new pc.Entity('LibraryDoorHinge');
+    hinge.setLocalPosition(-Wo / 2 + (model ? 0.003 : 0), 0.005, 0);
+    root.addChild(hinge);
+    var pe = new pc.Entity('LibraryDoorPanel');
+    hinge.addChild(pe);
+    this._door = { root: root, hinge: hinge, panel: pe, Wo: Wo, Ho: Ho, ang: this.doorAjar, openT: -1 };
+    if (model) this._loadDoorModel(root, pe, Wo); else this._buildDoorBoxes(root, pe);
+    this._buildDoorMask(root, Wo, Ho);
+};
+
+// the real door, from the glb: Leaf (hinge at its front-left bottom corner, +z = front) and Frame
+IsraelLibrary.prototype._loadDoorModel = function (root, pe, Wo) {
+    var self = this, a = new pc.Asset('secretBookcaseDoor', 'container', { url: this.doorModelUrl });
+    a.on('error', function (e) {
+        console.warn('israelLibrary: door model failed, using boxes:', e);
+        self._buildDoorBoxes(root, pe);
+    });
+    a.ready(function () {
+        var inst = a.resource.instantiateRenderEntity();
+        var leaf = inst.findByName('Leaf'), frame = inst.findByName('Frame');
+        if (!leaf || !frame) { console.warn('israelLibrary: door model has no Leaf/Frame'); self._buildDoorBoxes(root, pe); return; }
+        [[leaf, pe, 0], [frame, root, -Wo / 2 + 0.003]].forEach(function (t) {
+            t[0].parent.removeChild(t[0]); t[1].addChild(t[0]);
+            t[0].setLocalPosition(t[2], 0, 0); t[0].setLocalEulerAngles(0, 0, 0); t[0].setLocalScale(1, 1, 1);
+        });
+        inst.destroy();
+        var done = [];
+        [leaf, frame].forEach(function (e) {
+            e.findComponents('render').forEach(function (r) {
+                r.layers = [self._props.id]; r.castShadows = false;
+                r.meshInstances.forEach(function (mi) {
+                    var m = mi.material;
+                    if (!m || done.indexOf(m) !== -1) return;
+                    done.push(m);
+                    if (m.name === 'BookcasePhoto') {          // light and shade are already in the photo
+                        m.useLighting = false; m.useSkybox = false;
+                        m.emissiveMap = m.diffuseMap; m.emissive = new pc.Color(1, 1, 1); m.emissiveIntensity = 1;
+                    } else {                                     // painted parts: lit, plus a lift for a dim room
+                        m.emissive = m.diffuse.clone(); m.emissiveMap = m.diffuseMap; m.emissiveIntensity = 0.45;
+                    }
+                    m.update();
+                });
+            });
+        });
+    });
+    this.app.assets.add(a);
+    this.app.assets.load(a);
+};
+
+IsraelLibrary.prototype._buildDoorBoxes = function (root, pe) {
+    if (this._door) { this._door.Wo = 0.92; this._door.Ho = 2.05; this._door.hinge.setLocalPosition(-0.46, 0.005, 0); }
+    var dev = this.app.graphicsDevice, rnd = OtsFx._rng(404);
+    var Wo = 0.92, Ho = 2.05, D = 0.28, grey = [0.27, 0.255, 0.235], wood = [0.66, 0.47, 0.30], dark = [0.2, 0.19, 0.18];
     // frame (local: x right, y up, +z towards you; doorway plane at z = 0)
     var fb = [];
     var post = 0.13, pd = 0.2;
@@ -243,12 +300,11 @@ IsraelLibrary.prototype._buildDoor = function () {
             x += w + 0.002;
         }
     }
-    var hinge = new pc.Entity('LibraryDoorHinge');
-    hinge.setLocalPosition(-Wo / 2, 0.005, 0);
-    root.addChild(hinge);
-    var pe = new pc.Entity('LibraryDoorPanel');
     pe.addComponent('render', { meshInstances: [new pc.MeshInstance(IsraelLibrary.boxMesh(dev, pb), mat)], layers: [this._props.id], castShadows: false });
-    hinge.addChild(pe);
+};
+
+IsraelLibrary.prototype._buildDoorMask = function (root, Wo, Ho) {
+    var dev = this.app.graphicsDevice;
     // doorway mask (writes the stencil like xrPortal's mask plane): the place shows through the opening
     var p = this._portal;
     if (p && p.portalMaskLayer) {
@@ -270,7 +326,6 @@ IsraelLibrary.prototype._buildDoor = function () {
     lr.addComponent('light', { type: 'directional', color: new pc.Color(1, 0.96, 0.9), intensity: 0.9, castShadows: false, layers: [this._props.id] });
     lr.setEulerAngles(45, 30, 0);
     this.app.root.addChild(lr);
-    this._door = { root: root, hinge: hinge, panel: pe, Wo: Wo, Ho: Ho, ang: this.doorAjar, openT: -1 };
 };
 
 IsraelLibrary.prototype.openDoorway = function (on) {
