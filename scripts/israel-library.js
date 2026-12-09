@@ -1,7 +1,10 @@
 // israel-library.js v4  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
-// v4: the bookshelf door is now the photo-textured model of the real secret door (props/israel/secret-bookcase-door.glb):
-//     177 books cut from Katya's photos, gnome, leather pull loop, grey frame. Shows the photo's own colours (unlit).
-//     Empty 'Door model' = the old door built from boxes.
+// v4: first place is the 360 photo of the neoclassical library hall with the dome (no splat outside); the door opens
+//     wider (1.05 m, swings to 125 deg); schools = the Irish schoolyard scan, facing the red-brick school; bookshop is
+//     the fixed 300k version (no streaming while you walk), you arrive at the crossroads halfway down the aisle facing
+//     the wall where the book gets hidden; only one place loads at a time (the next one 6 s before it is needed, once
+//     the current one is in), each is unloaded when it is over; Ormeau Library: the sculpture, its pillar and the tree
+//     trunk come from the scan's finest level, always loaded (the coarse ones are hidden there).
 // v3: outside the Central Library you now stand much closer to the front; at 1:39 you stand in the reading room
 //     itself (walls, columns, ceiling; tables, chairs and people taken out) instead of the kaleidoscope.
 // v2: the ceiling moment is now Katya's 360 photo of the reading room: you stand in it for a few seconds, then the
@@ -29,8 +32,10 @@ IsraelLibrary.attributes.add('volume', { type: 'number', default: 1, min: 0, max
 // the door
 IsraelLibrary.attributes.add('doorAjar', { type: 'number', default: 14, title: 'Door: how far ajar at first (deg)' });
 IsraelLibrary.attributes.add('doorSwing', { type: 'number', default: 4, title: 'Door: slow swing either side (deg)' });
-IsraelLibrary.attributes.add('doorModelUrl', { type: 'string', default: IL_GH + 'props/israel/secret-bookcase-door.glb', title: 'Door model (.glb; empty = boxes)' });
-IsraelLibrary.attributes.add('doorOpen', { type: 'number', default: 100, title: 'Door: fully open (deg)' });
+IsraelLibrary.attributes.add('doorOpen', { type: 'number', default: 125, title: 'Door: fully open (deg)' });
+IsraelLibrary.attributes.add('doorWidth', { type: 'number', default: 1.05, title: 'Door: opening width (m)' });
+IsraelLibrary.attributes.add('firstPanoUrl', { type: 'string', default: IL_GH + 'LibraryHallDomePanoramaDec2026/library-hall-dome-panorama-4096.jpg', title: 'First place: 360 photo (empty = the outside scan below)' });
+IsraelLibrary.attributes.add('firstPanoTurn', { type: 'number', default: 0, title: 'First 360 photo: turn (deg)' });
 // places (scan coordinates; tilt like xrPortal's skateTiltX / Z; ground = a floor point where you arrive; face = the way you look)
 IsraelLibrary.attributes.add('outsideUrl', { type: 'string', default: IL_GH + 'BelfastCityLibraryOutdoorsPoorQualityDec2026Splat300K/lod-meta.json', title: 'Central Library outside (empty = skip)' });
 IsraelLibrary.attributes.add('outsideUp', { type: 'vec3', default: [-0.007, -0.9554, 0.2951], title: 'Outside: which way is up in the scan (not levelled; used instead of tilt)' });
@@ -38,11 +43,15 @@ IsraelLibrary.attributes.add('outsideTilt', { type: 'vec2', default: [0, 180], t
 IsraelLibrary.attributes.add('outsideScale', { type: 'number', default: 7.5, title: 'Outside: scale (guess: the front ~19 m tall)' });
 IsraelLibrary.attributes.add('outsideGround', { type: 'vec3', default: [1.416, -0.16, -0.979], title: 'Outside: close to the front, ~7 m (scan)' });
 IsraelLibrary.attributes.add('outsideFace', { type: 'vec3', default: [-0.489, -0.254, -0.834], title: 'Outside: towards the library front (scan direction)' });
-IsraelLibrary.attributes.add('bookshopUrl', { type: 'string', default: IL_GH + 'BookshopNov2026Stream5M/lod-meta.json', title: 'Bookshop' });
+IsraelLibrary.attributes.add('bookshopUrl', { type: 'string', default: IL_GH + 'BookshopNov2026Splat300K/lod-meta.json', title: 'Bookshop (300k, fixed: smooth)' });
 IsraelLibrary.attributes.add('bookshopTilt', { type: 'vec2', default: [4.25, 179], title: 'Bookshop: tilt X, Z' });
 IsraelLibrary.attributes.add('bookshopScale', { type: 'number', default: 1, title: 'Bookshop: scale' });
-IsraelLibrary.attributes.add('bookshopGround', { type: 'vec3', default: [-1.388, 0.934, -8.693], title: 'Bookshop: yellow mat at the corridor end (scan)' });
-IsraelLibrary.attributes.add('bookshopFace', { type: 'vec3', default: [0, 0.074, 0.997], title: 'Bookshop: down the aisle (scan)' });
+IsraelLibrary.attributes.add('bookshopGround', { type: 'vec3', default: [-1.379, 1.251, -5.107], title: 'Bookshop: the crossroads halfway down the aisle (scan)' });
+IsraelLibrary.attributes.add('bookshopFace', { type: 'vec3', default: [-1, -0.017, 0.001], title: 'Bookshop: facing the wall of the hidden book (yellow mat to your left, barrel end to your right)' });
+IsraelLibrary.attributes.add('schoolyardUrl', { type: 'string', default: IL_GH + 'IrishSchoolyardAutumnDec2026/schoolyard-autumn-300k.sog', title: 'Schoolyard scan (empty = the model below)' });
+IsraelLibrary.attributes.add('schoolyardGround', { type: 'vec3', default: [7.36, 0.02, 3.32], title: 'Schoolyard: ~4 m from the red-brick school, glass booth behind you (scan)' });
+IsraelLibrary.attributes.add('schoolyardFace', { type: 'vec3', default: [0.908, 0, 0.419], title: 'Schoolyard: facing the school (scan)' });
+IsraelLibrary.attributes.add('ormeauHdUrl', { type: 'string', default: IL_GH + 'OrmeauLibraryNov2026Stream5M_extra/ormeau-sculpture-tree-hd-70k.sog', title: 'Ormeau Library: sculpture, pillar and tree trunk at full detail' });
 IsraelLibrary.attributes.add('schoolUrl', { type: 'string', default: '', title: 'School of Sanctuary model (.glb; empty = skip)' });
 IsraelLibrary.attributes.add('schoolCount', { type: 'number', default: 111, title: 'Schools at most' });
 IsraelLibrary.attributes.add('schoolSize', { type: 'number', default: 1.2, title: 'Each school: width (m)' });
@@ -75,7 +84,7 @@ IsraelLibrary.attributes.add('changeTime', { type: 'number', default: 4, title: 
 IsraelLibrary.attributes.add('bookUrl', { type: 'string', default: IL_GH + 'props/israel/book-open.sog', title: 'The book he hid' });
 
 var IL_DISSOLVE_GLSL = [
-    'uniform float uShow; uniform float uCut; uniform float uCutDir; uniform float uWob; uniform float uTime;',
+    'uniform float uShow; uniform float uCut; uniform float uCutDir; uniform float uWob; uniform float uTime; uniform vec4 uHole0; uniform vec4 uHole1; uniform vec4 uHoleY;',
     'float ilHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }',
     'void modifySplatCenter(inout vec3 center) {',
     '  if (uWob > 0.0) { float a = atan(center.z, center.x); center += vec3(0.0, sin(a * 6.0 + uTime * 0.5) * uWob, 0.0); }',
@@ -88,10 +97,14 @@ var IL_DISSOLVE_GLSL = [
     '  float k = clamp((uShow * 1.25 - ilHash(center)) / 0.25, 0.0, 1.0);',
     '  color.rgb = mix(color.rgb + vec3(0.35), color.rgb, k);',
     '  color.a *= k * step(0.0, (center.y - uCut) * uCutDir);',
+    '  if (uHole0.w > 0.0) {',
+    '    if (length(center.xz - uHole0.xy) < uHole0.z && center.y > uHoleY.x && center.y < uHoleY.y) color.a = 0.0;',
+    '    if (length(center.xz - uHole1.xy) < uHole1.z && center.y > uHoleY.z && center.y < uHoleY.w) color.a = 0.0;',
+    '  }',
     '}'
 ].join('\n');
 var IL_DISSOLVE_WGSL = [
-    'uniform uShow: f32; uniform uCut: f32; uniform uCutDir: f32; uniform uWob: f32; uniform uTime: f32;',
+    'uniform uShow: f32; uniform uCut: f32; uniform uCutDir: f32; uniform uWob: f32; uniform uTime: f32; uniform uHole0: vec4f; uniform uHole1: vec4f; uniform uHoleY: vec4f;',
     'fn ilHash(p: vec3f) -> f32 { return fract(sin(dot(p, vec3f(12.9898, 78.233, 37.719))) * 43758.5453); }',
     'fn modifySplatCenter(center: ptr<function, vec3f>) {',
     '  if (uniform.uWob > 0.0) { let c = *center; let a = atan2(c.z, c.x); *center = c + vec3f(0.0, sin(a * 6.0 + uniform.uTime * 0.5) * uniform.uWob, 0.0); }',
@@ -103,7 +116,12 @@ var IL_DISSOLVE_WGSL = [
     'fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {',
     '  let k = clamp((uniform.uShow * 1.25 - ilHash(center)) / 0.25, 0.0, 1.0);',
     '  let c = *color;',
-    '  *color = vec4f(mix(c.rgb + vec3f(0.35), c.rgb, k), c.a * k * step(0.0, (center.y - uniform.uCut) * uniform.uCutDir));',
+    '  var a = c.a * k * step(0.0, (center.y - uniform.uCut) * uniform.uCutDir);',
+    '  if (uniform.uHole0.w > 0.0) {',
+    '    if (length(center.xz - uniform.uHole0.xy) < uniform.uHole0.z && center.y > uniform.uHoleY.x && center.y < uniform.uHoleY.y) { a = 0.0; }',
+    '    if (length(center.xz - uniform.uHole1.xy) < uniform.uHole1.z && center.y > uniform.uHoleY.z && center.y < uniform.uHoleY.w) { a = 0.0; }',
+    '  }',
+    '  *color = vec4f(mix(c.rgb + vec3f(0.35), c.rgb, k), a);',
     '}'
 ].join('\n');
 
@@ -199,63 +217,10 @@ IsraelLibrary.prototype._vcMat = function () {
 };
 
 IsraelLibrary.prototype._buildDoor = function () {
-    var dev = this.app.graphicsDevice, model = !!this.doorModelUrl;
-    var Wo = model ? 0.796 : 0.92, Ho = model ? 2.033 : 2.05;     // model: 0.79 x 2.03 leaf + 3 mm gaps
+    var dev = this.app.graphicsDevice, rnd = OtsFx._rng(404);
+    var Wo = Math.max(0.8, this.doorWidth), Ho = 2.05, D = 0.28, grey = [0.27, 0.255, 0.235], wood = [0.66, 0.47, 0.30], dark = [0.2, 0.19, 0.18];
     var root = new pc.Entity('LibraryDoor');
     this.app.root.addChild(root);
-    var hinge = new pc.Entity('LibraryDoorHinge');
-    hinge.setLocalPosition(-Wo / 2 + (model ? 0.003 : 0), 0.005, 0);
-    root.addChild(hinge);
-    var pe = new pc.Entity('LibraryDoorPanel');
-    hinge.addChild(pe);
-    this._door = { root: root, hinge: hinge, panel: pe, Wo: Wo, Ho: Ho, ang: this.doorAjar, openT: -1 };
-    if (model) this._loadDoorModel(root, pe, Wo); else this._buildDoorBoxes(root, pe);
-    this._buildDoorMask(root, Wo, Ho);
-};
-
-// the real door, from the glb: Leaf (hinge at its front-left bottom corner, +z = front) and Frame
-IsraelLibrary.prototype._loadDoorModel = function (root, pe, Wo) {
-    var self = this, a = new pc.Asset('secretBookcaseDoor', 'container', { url: this.doorModelUrl });
-    a.on('error', function (e) {
-        console.warn('israelLibrary: door model failed, using boxes:', e);
-        self._buildDoorBoxes(root, pe);
-    });
-    a.ready(function () {
-        var inst = a.resource.instantiateRenderEntity();
-        var leaf = inst.findByName('Leaf'), frame = inst.findByName('Frame');
-        if (!leaf || !frame) { console.warn('israelLibrary: door model has no Leaf/Frame'); self._buildDoorBoxes(root, pe); return; }
-        [[leaf, pe, 0], [frame, root, -Wo / 2 + 0.003]].forEach(function (t) {
-            t[0].parent.removeChild(t[0]); t[1].addChild(t[0]);
-            t[0].setLocalPosition(t[2], 0, 0); t[0].setLocalEulerAngles(0, 0, 0); t[0].setLocalScale(1, 1, 1);
-        });
-        inst.destroy();
-        var done = [];
-        [leaf, frame].forEach(function (e) {
-            e.findComponents('render').forEach(function (r) {
-                r.layers = [self._props.id]; r.castShadows = false;
-                r.meshInstances.forEach(function (mi) {
-                    var m = mi.material;
-                    if (!m || done.indexOf(m) !== -1) return;
-                    done.push(m);
-                    if (m.name === 'BookcasePhoto') {          // light and shade are already in the photo
-                        m.useLighting = false; m.useSkybox = false;
-                        m.emissiveMap = m.diffuseMap; m.emissive = new pc.Color(1, 1, 1); m.emissiveIntensity = 1;
-                    } else {                                     // painted parts: lit, plus a lift for a dim room
-                        m.emissive = m.diffuse.clone(); m.emissiveMap = m.diffuseMap; m.emissiveIntensity = 0.45;
-                    }
-                    m.update();
-                });
-            });
-        });
-    });
-    this.app.assets.add(a);
-    this.app.assets.load(a);
-};
-
-IsraelLibrary.prototype._buildDoorBoxes = function (root, pe) {
-    if (this._door) { this._door.Wo = 0.92; this._door.Ho = 2.05; this._door.hinge.setLocalPosition(-0.46, 0.005, 0); }
-    var dev = this.app.graphicsDevice, rnd = OtsFx._rng(404);
-    var Wo = 0.92, Ho = 2.05, D = 0.28, grey = [0.27, 0.255, 0.235], wood = [0.66, 0.47, 0.30], dark = [0.2, 0.19, 0.18];
     // frame (local: x right, y up, +z towards you; doorway plane at z = 0)
     var fb = [];
     var post = 0.13, pd = 0.2;
@@ -300,11 +265,12 @@ IsraelLibrary.prototype._buildDoorBoxes = function (root, pe) {
             x += w + 0.002;
         }
     }
+    var hinge = new pc.Entity('LibraryDoorHinge');
+    hinge.setLocalPosition(-Wo / 2, 0.005, 0);
+    root.addChild(hinge);
+    var pe = new pc.Entity('LibraryDoorPanel');
     pe.addComponent('render', { meshInstances: [new pc.MeshInstance(IsraelLibrary.boxMesh(dev, pb), mat)], layers: [this._props.id], castShadows: false });
-};
-
-IsraelLibrary.prototype._buildDoorMask = function (root, Wo, Ho) {
-    var dev = this.app.graphicsDevice;
+    hinge.addChild(pe);
     // doorway mask (writes the stencil like xrPortal's mask plane): the place shows through the opening
     var p = this._portal;
     if (p && p.portalMaskLayer) {
@@ -326,6 +292,7 @@ IsraelLibrary.prototype._buildDoorMask = function (root, Wo, Ho) {
     lr.addComponent('light', { type: 'directional', color: new pc.Color(1, 0.96, 0.9), intensity: 0.9, castShadows: false, layers: [this._props.id] });
     lr.setEulerAngles(45, 30, 0);
     this.app.root.addChild(lr);
+    this._door = { root: root, hinge: hinge, panel: pe, Wo: Wo, Ho: Ho, ang: this.doorAjar, openT: -1 };
 };
 
 IsraelLibrary.prototype.openDoorway = function (on) {
@@ -383,12 +350,14 @@ IsraelLibrary.prototype._sceneDefs = function () {
         for (var k in extra || {}) d[k] = extra[k];
         list.push(d);
     };
-    add('outside', this.outsideUrl, 0, this.outsideTilt, this.outsideScale, this.outsideGround, this.outsideFace, { up: this.outsideUp });
+    if (this.firstPanoUrl) list.push({ key: 'outside', pano: this.firstPanoUrl, plain: true, turn: this.firstPanoTurn, cue: 0 });
+    else add('outside', this.outsideUrl, 0, this.outsideTilt, this.outsideScale, this.outsideGround, this.outsideFace, { up: this.outsideUp });
     add('bookshop', this.bookshopUrl, this.cueBookshop, this.bookshopTilt, this.bookshopScale, this.bookshopGround, this.bookshopFace);
-    if (this.schoolUrl) list.push({ key: 'schools', model: this.schoolUrl, cue: this.cueSchools });
+    if (this.schoolyardUrl) add('schools', this.schoolyardUrl, this.cueSchools, new pc.Vec2(0, 0), 1, this.schoolyardGround, this.schoolyardFace);
+    else if (this.schoolUrl) list.push({ key: 'schools', model: this.schoolUrl, cue: this.cueSchools });
     if (this.panoUrl) list.push({ key: 'ceiling', pano: this.panoUrl, cue: this.cueCeiling });
     else add('ceiling', this.ceilingUrl, this.cueCeiling, this.ceilingTilt, this.ceilingScale, this.ceilingGround, this.ceilingFace, { kaleido: this.readingKaleido });
-    add('ormeau', this.ormeauUrl, this.cueOrmeau, this.ormeauTilt, this.ormeauScale, this.ormeauGround, this.ormeauFace);
+    add('ormeau', this.ormeauUrl, this.cueOrmeau, this.ormeauTilt, this.ormeauScale, this.ormeauGround, this.ormeauFace, { hd: this.ormeauHdUrl, holes: [[0.7, -0.45, 0.36, -0.556, 0.714], [1.6, 0.2, 0.32, -1.28, 0.689]] });
     list.sort(function (a, b) { return a.cue - b.cue; });
     if (list.length) list[0].cue = 0;
     return list;
@@ -419,6 +388,21 @@ IsraelLibrary.prototype._loadScene = function (def) {
             e.gsplat.lodRangeMin = def.kaleido ? 4 : 5; e.gsplat.lodRangeMax = 5;
             S.ents.push(e);
         }
+        if (def.hd) {                                           // finest-level patch (sculpture, pillar, tree trunk), same frame
+            var ha = new pc.Asset('israel_' + def.key + '_hd', 'gsplat', { url: def.hd });
+            self.app.assets.add(ha); S.hdAsset = ha;
+            ha.on('load', function () {
+                if (self._scenes[def.key] !== S) return;
+                var he = new pc.Entity('Israel_' + def.key + '_hd');
+                root.addChild(he);
+                he.addComponent('gsplat', { asset: ha, layers: [layer.id] });
+                if (he.gsplat.setWorkBufferModifier) he.gsplat.setWorkBufferModifier({ glsl: IL_DISSOLVE_GLSL, wgsl: IL_DISSOLVE_WGSL });
+                he._hd = true;
+                S.ents.push(he);
+                S.ents[0]._holes = true;
+            });
+            self.app.assets.load(ha);
+        }
         S.ready = true;
         self._placeScene(S, S.at || self._firstSpot());
         self._sceneParams(S);
@@ -434,6 +418,7 @@ IsraelLibrary.prototype._dropScene = function (key) {
     delete this._scenes[key];
     try { if (S.root) S.root.destroy(); } catch (e) { }
     try { if (S.asset) { S.asset.unload(); this.app.assets.remove(S.asset); } } catch (e2) { }
+    try { if (S.hdAsset) { S.hdAsset.unload(); this.app.assets.remove(S.hdAsset); } } catch (e4) { }
     if (S.inst) S.inst.forEach(function (o) { try { o.destroy(); } catch (e3) { } });
 };
 
@@ -486,6 +471,10 @@ IsraelLibrary.prototype._sceneParams = function (S) {
         // ceiling: cut below (local units, along the scan's own vertical at the ground point)
         g.setParameter('uCut', S.def.kaleido && S.cutLocal !== undefined ? S.cutLocal : -1e9);
         g.setParameter('uCutDir', S.def.kaleido && S.cutDir ? S.cutDir : 1);
+        var H = S.def.holes, on = !!(H && S.ents[i]._holes);
+        g.setParameter('uHole0', on ? [H[0][0], H[0][1], H[0][2], 1] : [0, 0, 0, 0]);
+        g.setParameter('uHole1', on ? [H[1][0], H[1][1], H[1][2], 1] : [0, 0, 0, 0]);
+        g.setParameter('uHoleY', on ? [H[0][3], H[0][4], H[1][3], H[1][4]] : [0, 0, 0, 0]);
     }
 };
 
@@ -621,14 +610,14 @@ IsraelLibrary.prototype._loadPano = function (S) {
     m.blendType = pc.BLEND_NORMAL; m.depthTest = false; m.depthWrite = false; m.cull = pc.CULLFACE_NONE;
     m.setParameter('uAlpha', 0); m.setParameter('uK', 0); m.update();
     S.mat = m;
-    var e = new pc.Entity('IsraelReadingRoom');
+    var e = new pc.Entity('IsraelPano_' + S.def.key);
     e.addComponent('render', { type: 'sphere', material: m, castShadows: false, layers: [this._panoLayer.id] });
     e.setLocalScale(40, 40, 40);
     this.app.root.addChild(e);
     S.root = e;
     var a = new pc.Asset('israelPano', 'texture', { url: S.def.pano }, { mipmaps: true });
     S.asset = a;
-    a.ready(function () { if (self._scenes.ceiling !== S) return; a.resource.addressU = pc.ADDRESS_REPEAT; a.resource.addressV = pc.ADDRESS_CLAMP_TO_EDGE; m.setParameter('uTex', a.resource); S.ready = true; });
+    a.ready(function () { if (self._scenes[S.def.key] !== S) return; a.resource.addressU = pc.ADDRESS_REPEAT; a.resource.addressV = pc.ADDRESS_CLAMP_TO_EDGE; m.setParameter('uTex', a.resource); S.ready = true; });
     a.on('error', function (err) { console.error('israelLibrary: 360 photo failed:', err); S.failed = true; });
     this.app.assets.add(a); this.app.assets.load(a);
 };
@@ -641,14 +630,15 @@ IsraelLibrary.prototype._updatePano = function (S, vt) {
     S.root.enabled = S.ready && S.show > 0.002;
     if (!S.ready) return;
     var e = S.t0 !== undefined ? this._time - S.t0 : 0, ka = Math.max(0, this.kaleidoAfter);
-    var k = pc.math.clamp((e - ka) / 5, 0, 1); k = k * k * (3 - 2 * k);
+    var k = S.def.plain ? 0 : pc.math.clamp((e - ka) / 5, 0, 1); k = k * k * (3 - 2 * k);
     var m = S.mat;
     m.setParameter('uAlpha', S.show);
     m.setParameter('uK', k);
     m.setParameter('uSeg', Math.max(3, Math.round(this.kaleidoSegments)));
     m.setParameter('uSpin', e * 0.05);
     m.setParameter('uZoom', Math.max(0, e - ka) * 0.06);
-    m.setParameter('uTurn', this.panoTurn / 360);
+    var dir = S.at ? S.at.dir : this._frame().f;              // the photo's middle goes where you face on arrival
+    m.setParameter('uTurn', -Math.atan2(dir.x, -dir.z) / (2 * Math.PI) + (S.def.plain ? this.firstPanoTurn : this.panoTurn) / 360);
 };
 
 // ================= the book he hid =================
@@ -674,8 +664,8 @@ IsraelLibrary.prototype._updateBook = function (vt) {
     if (!B || !B.ready) return;
     var sp = B.at, rt = new pc.Vec3().cross(sp.dir, pc.Vec3.UP).normalize();
     var show = pc.math.clamp((vt - this.cueBook) / 2, 0, 1), go = pc.math.clamp((vt - this.cueHide) / 3, 0, 1);
-    var held = sp.pos.clone().add(sp.dir.clone().mulScalar(0.55)); held.y = sp.pos.y + 1.15;
-    var shelf = sp.pos.clone().add(rt.clone().mulScalar(0.55)).add(sp.dir.clone().mulScalar(0.25)); shelf.y = sp.pos.y + 1.3;
+    var held = sp.pos.clone().add(sp.dir.clone().mulScalar(0.3)); held.y = sp.pos.y + 1.15;
+    var shelf = sp.pos.clone().add(rt.clone().mulScalar(-0.15)).add(sp.dir.clone().mulScalar(0.42)); shelf.y = sp.pos.y + 1.35;   // into the shelf ahead
     var k = go * go * (3 - 2 * go);
     B.e.setPosition(held.x + (shelf.x - held.x) * k, held.y + (shelf.y - held.y) * k + Math.sin(this._time * 0.8) * 0.01 * (1 - k), held.z + (shelf.z - held.z) * k);
     B.e.setEulerAngles(-25 * (1 - k), Math.atan2(sp.dir.x, sp.dir.z) * pc.math.RAD_TO_DEG + 180 + 90 * k, 75 * k);
@@ -763,7 +753,8 @@ IsraelLibrary.prototype._update = function (dt) {
         this._prevKey = this._cur; this._prevT0 = this._time;
         this._cur = cur.key;
     }
-    if (next && vt >= 0 && t > next.cue - 10) { var Sx = this._loadScene(next); if (!Sx.at) Sx.at = this._hereSpot(); }
+    var curS = this._scenes[this._cur];                      // one at a time: the next only once the current one is in
+    if (next && vt >= 0 && t > next.cue - 6 && curS && (curS.ready || curS.failed) && !this._prevKey) { var Sx = this._loadScene(next); if (!Sx.at) Sx.at = this._hereSpot(); }
     // fade the old one out, the new one in
     var ct = Math.max(0.5, this.changeTime);
     var end = (this._au.duration && isFinite(this._au.duration) && !this._noAudio) ? this._au.duration : this.voiceLength;
