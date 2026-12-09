@@ -1,6 +1,6 @@
 // israel-library.js v4  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
 // v4: first place is the 360 photo of the neoclassical library hall with the dome (no splat outside); the door opens
-//     wider (swings to 125 deg); schools = the Irish schoolyard scan, facing the red-brick school; bookshop is
+//     wider (swings to 125 deg, door 15% bigger); schools = the Irish schoolyard scan, facing the red-brick school; bookshop is
 //     the fixed 300k version (no streaming while you walk), you arrive at the crossroads halfway down the aisle facing
 //     the wall where the book gets hidden; only one place loads at a time (the next one 6 s before it is needed, once
 //     the current one is in), each is unloaded when it is over; Ormeau Library: the sculpture, its pillar and the tree
@@ -37,6 +37,7 @@ IsraelLibrary.attributes.add('doorAjar', { type: 'number', default: 14, title: '
 IsraelLibrary.attributes.add('doorSwing', { type: 'number', default: 4, title: 'Door: slow swing either side (deg)' });
 IsraelLibrary.attributes.add('doorModelUrl', { type: 'string', default: IL_GH + 'props/israel/secret-bookcase-door.glb', title: 'Door model (.glb; empty = boxes)' });
 IsraelLibrary.attributes.add('doorOpen', { type: 'number', default: 125, title: 'Door: fully open (deg)' });
+IsraelLibrary.attributes.add('doorScale', { type: 'number', default: 1.15, title: 'Door: size (1.15 = model door 0.92 m wide, 2.34 m tall)' });
 IsraelLibrary.attributes.add('firstPanoUrl', { type: 'string', default: IL_GH + 'LibraryHallDomePanoramaDec2026/library-hall-dome-panorama-4096.jpg', title: 'First place: 360 photo (empty = the outside scan below)' });
 IsraelLibrary.attributes.add('firstPanoTurn', { type: 'number', default: 0, title: 'First 360 photo: turn (deg)' });
 // places (scan coordinates; tilt like xrPortal's skateTiltX / Z; ground = a floor point where you arrive; face = the way you look)
@@ -222,14 +223,15 @@ IsraelLibrary.prototype._vcMat = function () {
 IsraelLibrary.prototype._buildDoor = function () {
     var dev = this.app.graphicsDevice, model = !!this.doorModelUrl;
     var Wo = model ? 0.796 : 0.92, Ho = model ? 2.033 : 2.05;     // model: 0.79 x 2.03 leaf + 3 mm gaps
-    var root = new pc.Entity('LibraryDoor');
+    var root = new pc.Entity('LibraryDoor'), dsc = Math.max(0.5, this.doorScale || 1);
+    root.setLocalScale(dsc, dsc, dsc);
     this.app.root.addChild(root);
     var hinge = new pc.Entity('LibraryDoorHinge');
     hinge.setLocalPosition(-Wo / 2 + (model ? 0.003 : 0), 0.005, 0);
     root.addChild(hinge);
     var pe = new pc.Entity('LibraryDoorPanel');
     hinge.addChild(pe);
-    this._door = { root: root, hinge: hinge, panel: pe, Wo: Wo, Ho: Ho, ang: this.doorAjar, openT: -1 };
+    this._door = { root: root, hinge: hinge, panel: pe, Wo: Wo, Ho: Ho, ang: this.doorAjar, openT: -1, scale: dsc };
     if (model) this._loadDoorModel(root, pe, Wo); else this._buildDoorBoxes(root, pe);
     this._buildDoorMask(root, Wo, Ho);
 };
@@ -743,7 +745,7 @@ IsraelLibrary.prototype._updateCrossing = function () {
     var F = this._frame(), eye = this.entity.getPosition();
     var rel = eye.clone().sub(F.P), depth = rel.dot(F.f), lat = Math.abs(rel.dot(F.r));
     var side = depth > 0.05;
-    if (this._prevSide !== undefined && side !== this._prevSide && lat < this._door.Wo / 2 + 0.35) {
+    if (this._prevSide !== undefined && side !== this._prevSide && lat < this._door.Wo * (this._door.scale || 1) / 2 + 0.35) {
         this._inside = side;
         if (side) this._enter();
     }
