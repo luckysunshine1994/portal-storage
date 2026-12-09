@@ -380,7 +380,7 @@ IsraelLibrary.prototype.openDoorway = function (on) {
     if (this._state === 'done') return;
     if (!this._door) this._buildDoor();
     this._door.root.enabled = true;
-    if (this._state === 'off') { this._state = 'closed'; this._au.preload = 'auto'; this._au.load(); }
+    if (this._state === 'off') { this._state = 'closed'; this._openEye = null; this._au.preload = 'auto'; this._au.load(); }
     this._placeDoor();
     this._prepFirst();                                      // the first place shows through the gap, light
 };
@@ -392,7 +392,9 @@ IsraelLibrary.prototype._placeDoor = function () {
 };
 
 IsraelLibrary.prototype._checkStepOff = function () {
-    var F = this._frame(), e = this.entity.getPosition(), dx = e.x - F.S.x, dz = e.z - F.S.z;
+    var e = this.entity.getPosition();                       // measured from where you stood when the doorway opened
+    if (!this._openEye) { this._openEye = e.clone(); return; }
+    var dx = e.x - this._openEye.x, dz = e.z - this._openEye.z;
     if (Math.sqrt(dx * dx + dz * dz) > this.stepOff) this._arm();
 };
 
