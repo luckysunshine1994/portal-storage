@@ -1,4 +1,6 @@
-// gash-swap.js v15  (Open to Stay - Hasna chapter)  3 Dec 2026
+// gash-swap.js v18  (Open to Stay - Hasna chapter)  10 Dec 2026
+// v18: crocodiles 40 cm lower (crocWaterY -0.42), a third one closer to the balcony; the fish jump straight after the
+//      crocodiles appear (fishAt 24.5); the end evaporation turns splats into round grey puffs (no flat flakes).
 // v17: dusk veil drawn with its own small shader (the v15 one stayed invisible).
 // v16: Lagan's sky is left alone until Lagan has gone; Gash's sky then moves evenly to the sunset moment (skySunriseAt)
 //      and runs its normal course after (second sunset cue ignored).
@@ -58,7 +60,7 @@ GashSwap.attributes.add('riverFlowAngle', { type: 'number', default: 0, title: '
 
 GashSwap.attributes.add('fishEnabled', { type: 'boolean', default: true, title: 'Jumping fish (Nile barbel)' });
 GashSwap.attributes.add('fishAsset', { type: 'asset', assetType: 'gsplat', title: 'Fish splat (cleaned Meshy model)' });
-GashSwap.attributes.add('fishAt', { type: 'number', default: 12, title: 'Fish start jumping at (s into Gash voice)', description: 'v12: before the crocodiles; no jumps after them.' });
+GashSwap.attributes.add('fishAt', { type: 'number', default: 24.5, title: 'Fish start jumping at (s into Gash voice)', description: 'v12: before the crocodiles; no jumps after them.' });
 GashSwap.attributes.add('fishLength', { type: 'number', default: 0.75, title: 'Fish length (m)' });
 GashSwap.attributes.add('fishSlow', { type: 'number', default: 0.55, title: 'Jump speed (1 = real time, lower = slow motion)' });
 GashSwap.attributes.add('fishTint', { type: 'rgb', default: [0.45, 0.44, 0.37], title: 'Fish colour (dimmed further by the sky state)' });
@@ -75,7 +77,7 @@ GashSwap.attributes.add('crocAt', { type: 'number', default: 21.9, title: 'Croco
 GashSwap.attributes.add('crocShowFor', { type: 'number', default: 15, title: 'Crocodiles visible for (s)' });
 GashSwap.attributes.add('crocLocalX', { type: 'number', default: 2.5, title: 'Crocodile X in Gash scan' });
 GashSwap.attributes.add('crocLocalZ', { type: 'number', default: -9.5, title: 'Crocodile Z in Gash scan' });
-GashSwap.attributes.add('crocWaterY', { type: 'number', default: 0, title: 'Crocodiles up/down from the river surface (m)' });
+GashSwap.attributes.add('crocWaterY', { type: 'number', default: -0.42, title: 'Crocodiles up/down from the river surface (m)' });
 GashSwap.attributes.add('crocScale', { type: 'number', default: 4.9, title: 'Crocodile length (m)' });
 GashSwap.attributes.add('crocDrift', { type: 'number', default: 0.04, title: 'Drift with the current (m/s)' });
 GashSwap.attributes.add('crocFaceOffset', { type: 'number', default: 0, title: 'Crocodile heading fix (deg, 0 = snout towards the balcony)' });
@@ -234,6 +236,26 @@ var CROCM_WGSL = [
     '  *color = c;',
     '}'
 ].join('\n');
+
+// v18: the end evaporation: burning splats turn into round, colourless puffs (no flat flakes going up)
+var END_GLSL = BURN_GLSL
+    .replace('  if (g_b <= 0.0) return; if (g_b >= 1.0) { scale = vec3(0.0); return; } scale *= (1.0 - g_b * 0.8); }',
+        '  if (g_b <= 0.0) return; if (g_b >= 1.0) { scale = vec3(0.0); return; }\n' +
+        '  float r = pow(max(scale.x * scale.y * scale.z, 1e-12), 1.0 / 3.0);\n' +
+        '  scale = mix(scale, vec3(r), smoothstep(0.0, 0.25, g_b)) * (1.0 - g_b * 0.8); }')
+    .replace('  color.rgb = mix(color.rgb, uBEdge, smoothstep(0.0, 0.5, g_b));',
+        '  float gy = dot(color.rgb, vec3(0.299, 0.587, 0.114));\n' +
+        '  color.rgb = mix(color.rgb, vec3(gy * 1.15), smoothstep(0.0, 0.25, g_b));\n' +
+        '  color.rgb = mix(color.rgb, uBEdge, smoothstep(0.2, 0.7, g_b));');
+var END_WGSL = BURN_WGSL
+    .replace('  if (g_b <= 0.0) { return; } if (g_b >= 1.0) { *scale = vec3f(0.0); return; } *scale = (*scale) * (1.0 - g_b * 0.8); }',
+        '  if (g_b <= 0.0) { return; } if (g_b >= 1.0) { *scale = vec3f(0.0); return; }\n' +
+        '  let s0 = *scale; let r = pow(max(s0.x * s0.y * s0.z, 1e-12), 1.0 / 3.0);\n' +
+        '  *scale = mix(s0, vec3f(r), smoothstep(0.0, 0.25, g_b)) * (1.0 - g_b * 0.8); }')
+    .replace('  c = vec4f(mix(c.rgb, uniform.uBEdge, smoothstep(0.0, 0.5, g_b)), c.a * (1.0 - smoothstep(0.55, 1.0, g_b)));',
+        '  let gy = dot(c.rgb, vec3f(0.299, 0.587, 0.114));\n' +
+        '  c = vec4f(mix(c.rgb, vec3f(gy * 1.15), smoothstep(0.0, 0.25, g_b)), c.a);\n' +
+        '  c = vec4f(mix(c.rgb, uniform.uBEdge, smoothstep(0.2, 0.7, g_b)), c.a * (1.0 - smoothstep(0.55, 1.0, g_b)));');
 
 // ---------- river ----------
 var WATER_GLSL = [
@@ -555,7 +577,7 @@ GashSwap.prototype._updateCrossfade = function () {
 GashSwap.prototype._startEnd = function () {
     if (this._endT !== undefined || !this._gashEnt) return;
     this._endT = this._time;
-    if (this._gashEnt.gsplat) this._gashEnt.gsplat.setWorkBufferModifier({ glsl: BURN_GLSL, wgsl: BURN_WGSL });
+    if (this._gashEnt.gsplat) this._gashEnt.gsplat.setWorkBufferModifier({ glsl: END_GLSL, wgsl: END_WGSL });
     this._removeCroc();
 };
 
@@ -788,7 +810,7 @@ GashSwap.prototype._crocLayer = function () {
 };
 
 // two crocodiles: [sideways offset m, further out m, size, delay s, phase]
-var CROCS = [[0, 0, 1.0, 0, 0], [-2.2, 2.5, 0.9, 1.4, 2.1]];
+var CROCS = [[0, 0, 1.0, 0, 0], [-2.2, 2.5, 0.9, 1.4, 2.1], [1.0, -4.0, 0.85, 2.4, 3.3]];   // v18: a third, ~5 m from the balcony
 
 // v12: a crocodile lying still in the water, built from splats: only what shows above the surface
 // in real life - closed snout with the nostril bump at the tip, the two eye bumps, the flat top of

@@ -1,4 +1,8 @@
-// kowther-home.js v5  (Open to Stay - Kowther chapter, Lagan Test)  5 Dec 2026
+// kowther-home.js v6  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
+// v6: the left curtain (painted, Katya's frames) opens a little at "fresh air from the balcony", letting light in, and
+//     closes back on "you cannot go out"; towers 14 m out and 1.6x thicker, the boat tower builds from the white to
+//     "the boat", the mosque tower straight after to "the mosque"; a split second of orange as they break into black.
+//     House and doorway 10% smaller (houseScale 2.63).
 // v5: note in one letter size; plywood turned round (its smooth side faces you, the note flat on it); her voice starts
 //     as you step into the corridor; you come into the room beside the bed (left of it, facing the left window) with
 //     a clear path masked in, so nothing of the scan stands in your way; the see-through around you is the floor only;
@@ -47,7 +51,7 @@ KowtherHome.attributes.add('bagsOn', { type: 'boolean', default: false, title: '
 KowtherHome.attributes.add('boatTowerUrl', { type: 'string', default: KH_GH + 'props/kowther/kowther-tower-boat.glb', title: 'Tower with boat' });
 KowtherHome.attributes.add('mosqueTowerUrl', { type: 'string', default: KH_GH + 'props/kowther/kowther-tower-mosque.glb', title: 'Tower with mosque' });
 KowtherHome.attributes.add('volume', { type: 'number', default: 1, min: 0, max: 1, title: 'Voice volume' });
-KowtherHome.attributes.add('houseScale', { type: 'number', default: 2.92, title: 'House size (2.92 = door opening ~0.63 x 1.75 m)' });
+KowtherHome.attributes.add('houseScale', { type: 'number', default: 2.63, title: 'House size (2.63 = door opening ~0.57 x 1.58 m; was 2.92)' });
 KowtherHome.attributes.add('noteHeight', { type: 'number', default: 1.25, title: 'Note: centre height (m)' });
 KowtherHome.attributes.add('previewLight', { type: 'number', default: 0.55, min: 0, max: 1, title: 'Before you step into the corridor: brightness of the light at its end' });
 KowtherHome.attributes.add('roomTurn', { type: 'number', default: 0, title: 'Room: extra turn (deg)' });
@@ -55,6 +59,10 @@ KowtherHome.attributes.add('curtainUrls', { type: 'string', default: KH_GH + 'pr
 KowtherHome.attributes.add('curtainFrames', { type: 'number', default: 9, title: 'Curtain frames used (1 = open ... 9 = just shut)' });
 KowtherHome.attributes.add('curtainsStart', { type: 'number', default: 12, title: 'Curtains start to swing shut at (s into her voice)' });
 KowtherHome.attributes.add('curtainsEnd', { type: 'number', default: 18, title: 'Curtains shut by (s)' });
+KowtherHome.attributes.add('cueCurtainOpen', { type: 'number', default: 45.6, title: 'Left curtain starts to open (s; "I want to take fresh air from the balcony")' });
+KowtherHome.attributes.add('curtainOpenTo', { type: 'number', default: 6, title: 'It opens as far as frame (1 = open ... 9 = shut)' });
+KowtherHome.attributes.add('cueCurtainClose', { type: 'number', default: 48.6, title: 'It starts to close again (s; "my mom said no")' });
+KowtherHome.attributes.add('curtainShutBy', { type: 'number', default: 51.8, title: 'Shut again by (s)' });
 KowtherHome.attributes.add('curtainsHandover', { type: 'number', default: 1.5, title: 'Then the scan\'s own curtains take over in (s)' });
 KowtherHome.attributes.add('nearSeeThrough', { type: 'number', default: 0.35, min: 0, max: 1, title: 'Floor around you: how solid (0 = your real room, 1 = scan)' });
 KowtherHome.attributes.add('nearRadius', { type: 'number', default: 1.1, title: 'See-through radius around you (m)' });
@@ -83,11 +91,14 @@ KowtherHome.attributes.add('lightCount', { type: 'number', default: 10000, title
 KowtherHome.attributes.add('lightSize', { type: 'number', default: 0.022, title: 'Point of light: glow size (m)' });
 KowtherHome.attributes.add('lightSpeed', { type: 'number', default: 1, title: 'Points of light: speed (1 = slow drift)' });
 KowtherHome.attributes.add('lightKeepAway', { type: 'number', default: 1.1, title: 'Points of light keep this far from your eyes (m)' });
-KowtherHome.attributes.add('cueBoat', { type: 'number', default: 184.4, title: 'Boat tower rises (s)' });
-KowtherHome.attributes.add('cueMosque', { type: 'number', default: 195.0, title: 'Mosque tower rises (s)' });
+KowtherHome.attributes.add('cueBoat', { type: 'number', default: 179.5, title: 'Boat tower starts to rise (s; as the room turns white)' });
+KowtherHome.attributes.add('cueBoatTop', { type: 'number', default: 187.2, title: 'Boat tower complete, the boat on top (s; "the boat")' });
+KowtherHome.attributes.add('cueMosque', { type: 'number', default: 187.4, title: 'Mosque tower starts to rise (s; straight after the boat)' });
+KowtherHome.attributes.add('cueMosqueTop', { type: 'number', default: 194.4, title: 'Mosque tower complete (s; "the mosque")' });
+KowtherHome.attributes.add('towerThick', { type: 'number', default: 1.6, title: 'Towers: thicker by (x, height unchanged)' });
 KowtherHome.attributes.add('riseTime', { type: 'number', default: 7, title: 'Tower rises over (s)' });
 KowtherHome.attributes.add('towerHeight', { type: 'number', default: 11.9, title: 'Tower height (m; 7 x 1.7)' });
-KowtherHome.attributes.add('towerDistance', { type: 'number', default: 22, title: 'Towers: distance from the room centre (m)' });
+KowtherHome.attributes.add('towerDistance', { type: 'number', default: 14, title: 'Towers: distance from the room centre (m)' });
 KowtherHome.attributes.add('towerAngle', { type: 'number', default: 40, title: 'Towers: this far left / right of straight ahead (deg)' });
 KowtherHome.attributes.add('cueBreak', { type: 'number', default: 200.5, title: 'Towers evaporate into black starlings (s)' });
 KowtherHome.attributes.add('breakTime', { type: 'number', default: 6, title: 'Evaporation into starlings takes (s)' });
@@ -563,14 +574,22 @@ KowtherHome.prototype._buildCurtains = function () {
 KowtherHome.prototype._updateCurtains = function (vt, gain) {
     var C = this._curt;
     if (!C) return 1;
-    var hand = vt < 0 ? 0 : pc.math.clamp((vt - this.curtainsEnd) / Math.max(this.curtainsHandover, 0.1), 0, 1);
-    var alpha = 1 - hand;
+    // v6: the scan's curtains stay shut; at "fresh air from the balcony" the painted left curtain takes over (shut),
+    // swings open a little, letting light in, and on "you cannot go out" closes back; then the scan takes over again
+    var o0 = this.cueCurtainOpen, c1 = this.curtainShutBy, ho = Math.max(this.curtainsHandover, 0.1);
+    var alpha = vt < 0 ? 0 : pc.math.clamp((vt - (o0 - 1.2)) / 1.0, 0, 1) * (1 - pc.math.clamp((vt - c1) / ho, 0, 1));
     var visible = ((this._state === 'open' && this._inCorridor) || this._state === 'inside') && !this._ended && !!C.tex[0] && alpha > 0.001;
     C.entity.enabled = visible;
     if (!C.tex[0]) return 0;
     if (!visible) return alpha > 0.001 ? 1 : 0;
     var last = C.n - 1;
-    var f = vt < 0 ? 0 : pc.math.clamp((vt - this.curtainsStart) / Math.max(this.curtainsEnd - this.curtainsStart, 0.5), 0, 1) * last;
+    var sm = function (x) { x = pc.math.clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+    var fo = pc.math.clamp(Math.round(this.curtainOpenTo) - 1, 0, last), o1 = o0 + 1.8, c0 = this.cueCurtainClose;
+    var f = last;
+    if (vt >= o0 && vt < o1) f = last + (fo - last) * sm((vt - o0) / 1.8);
+    else if (vt >= o1 && vt < c0) f = fo + 0.6 * (0.5 - 0.5 * Math.cos((vt - o1) * 2.4));       // breathes in the air
+    else if (vt >= c0 && vt < c1) f = (fo + 0.6 * (0.5 - 0.5 * Math.cos((c0 - o1) * 2.4))) + (last - fo - 0.6 * (0.5 - 0.5 * Math.cos((c0 - o1) * 2.4))) * sm((vt - c0) / Math.max(c1 - c0, 0.5));
+    f = pc.math.clamp(f, 0, last);
     var i0 = Math.floor(f), i1 = Math.min(last, i0 + 1), k = f - i0;
     k = k * k * (3 - 2 * k);
     var A = C.tex[i0] || C.tex[0], B = C.tex[i1] || A;
@@ -727,7 +746,7 @@ KowtherHome.prototype._spawnTower = function (url, side, key) {
         var e = a.resource.instantiateRenderEntity();
         var F = self._frame(), T = self._towerPos(side);
         var s = self.towerHeight / 0.952;
-        e.setLocalScale(s, s, s);
+        e.setLocalScale(s * self.towerThick, s, s * self.towerThick);
         e.setPosition(T.pos.x, F.fy + 0.476 * s, T.pos.z);
         e.setEulerAngles(0, Math.atan2(T.dir.x, T.dir.z) * pc.math.RAD_TO_DEG + 180 + side * 20, 0);
         self.app.root.addChild(e);
@@ -740,11 +759,11 @@ KowtherHome.prototype._spawnTower = function (url, side, key) {
     });
 };
 
-KowtherHome.prototype._updateTower = function (key, cue, vt) {
+KowtherHome.prototype._updateTower = function (key, cue, vt, top) {
     var T = this['_' + key];
     if (!T || T.state !== 'on') return;
-    var k = pc.math.clamp((vt - cue) / Math.max(this.riseTime, 0.5), 0, 1);
-    k = k * k * (3 - 2 * k);
+    var k = pc.math.clamp((vt - cue) / Math.max((top || cue + this.riseTime) - cue, 0.5), 0, 1);
+    k = k * (2 - k);                                          // steady, easing into the top as the word comes
     for (var i = 0; i < T.mats.length; i++) { T.mats[i].setParameter('uReveal', k * (this.towerHeight + 0.6)); T.mats[i].setParameter('uFloor', T.floor); }
 };
 
@@ -1097,7 +1116,7 @@ KowtherHome.prototype._story = function (dt, vt) {
     // towers, far out in the white
     if (!this._boat && vt >= this.cueBoat - 2) this._spawnTower(this.boatTowerUrl, -1, 'boat');
     if (!this._mosque && vt >= this.cueMosque - 2) this._spawnTower(this.mosqueTowerUrl, 1, 'mosque');
-    if (!this._broken) { this._updateTower('boat', this.cueBoat, vt); this._updateTower('mosque', this.cueMosque, vt); }
+    if (!this._broken) { this._updateTower('boat', this.cueBoat, vt, this.cueBoatTop); this._updateTower('mosque', this.cueMosque, vt, this.cueMosqueTop); }
     // towers evaporate in black; the specks gather into a murmuration in the sky
     if (!this._broken && vt >= this.cueBreak && this._boat && this._boat.state === 'on' && this._mosque && this._mosque.state === 'on') {
         this._broken = true;
@@ -1109,6 +1128,8 @@ KowtherHome.prototype._story = function (dt, vt) {
                 var from = OtsFx.samplePoints(T.entity, per, 91 + ti), to = new Float32Array(per * 3);
                 for (var i = 0; i < per; i++) { var j = ((i * 7 + ti * 3) % N) * 3; to[i * 3] = B.f.p[j]; to[i * 3 + 1] = B.f.p[j + 1]; to[i * 3 + 2] = B.f.p[j + 2]; }
                 OtsFx._showRenders(T.entity, false);
+                // v6: a split second of orange embers, then the black
+                OtsFx.burst(self.app, { points: from, to: null, scatter: 1.6, rise: 1.2, color: [1.0, 0.42, 0.06], size: self.birdSize * 0.45, duration: 0.9, stagger: 0.25, additive: true, fadeIn: 0.03, fadeOut: 0.6, layer: self._props, stencil: function () { return self._stencil(); }, seed: 195 + ti });
                 OtsFx.burst(self.app, { points: from, to: to, color: [0.02, 0.02, 0.03], size: self.birdSize * 0.5, duration: self.breakTime, hold: 0.6, stagger: 0.6, swirl: 2.2, additive: false, fadeIn: 0.05, fadeOut: 1.0, layer: self._props, stencil: function () { return self._stencil(); }, seed: 95 + ti });
                 setTimeout(function () { try { T.entity.destroy(); } catch (e) { } }, 1000);
             });

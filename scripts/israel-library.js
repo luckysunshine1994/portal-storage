@@ -1,4 +1,5 @@
-// israel-library.js v9  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// israel-library.js v9.1  (Open to Stay - Israel chapter, Lagan Test)  9 Dec 2026
+// v9.1: the book's third place is higher (on the books of the eye-level shelf, to the right).
 // v9: the bookshelf slides sideways into the wall on the left when touched (Door motion = slide), then is gone for good;
 //     only the frame stays. Swinging is still there (Door motion = swing). Door smaller: size 0.82 = 1.67 m tall opening.
 // v8: the first place loads (hidden) as soon as you step off the footprints and dissolves in as the door opens.
@@ -798,7 +799,7 @@ IsraelLibrary.prototype._updatePano = function (S, vt) {
 // it, and it carefully slides out, crosses and slides in on top of the books of another shelf; again, a third one.
 // If nobody has moved it, it hides itself once at cueHide. Slots measured in the scan from the carpet (m):
 // [ahead (book centre), to the right, height of the book tops].
-IsraelLibrary.BOOK_SLOTS = [[0.66, 0.30, 1.09], [0.67, -0.32, 1.497], [0.66, 0.72, 0.697]];
+IsraelLibrary.BOOK_SLOTS = [[0.66, 0.30, 1.09], [0.67, -0.32, 1.497], [0.69, 0.78, 1.065]];   // third: same shelf as the first, further right (was low, 0.70 m)
 IsraelLibrary.BOOK_SIZE = 0.22;                                          // width of the cover (m)
 
 IsraelLibrary.prototype._buildBook = function () {
