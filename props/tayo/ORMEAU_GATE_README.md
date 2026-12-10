@@ -22,3 +22,12 @@ Nothing existing in this repo was changed. Originals on the laptop were not chan
 | `start-footprints.png` | Footprint mark on the floor (Katya's symbol in the glow colour). | 89 KB | Footprints_Inside_Bold_Circle.png from Katya |
 
 `scripts/gash-swap.js` here is a copy of Lagan Test's v15 (Lagan to Gash through dusk).
+
+## Added 10 Dec 2026: v4 dogs (no sliding)
+
+| File | What it is | Size | Source |
+|---|---|---|---|
+| `dog-bordercollie-road-30s-v4.glb` | Border collie, 30 s, generated directly on the road strip (+x along the road, 0 to 15.6 m; same start spot as the v3 road file). Never turns or travels while standing, sitting or crouching; planted paws never slide; slows down to turn round at the ends of the road. | 0.97 MB | Downloads\ots_props_split\bordercollie_road_30s_v4.fbx (Cascadeur scene: bordercollie_road_30s_v4.casc) |
+| `dog-labrador-puppy-road-30s-v4.glb` | Labrador puppy, same rules and road strip as above. | 0.61 MB | Downloads\ots_props_split\labrador_puppy_road_30s_v4.fbx (Cascadeur scene: labrador_puppy_road_30s_v4.casc) |
+
+The v3 road and park files above are unchanged. Lagan Test's `ormeau-gate.js` (Camera) points its Dog 1 / Dog 2 URLs at these v4 files.
