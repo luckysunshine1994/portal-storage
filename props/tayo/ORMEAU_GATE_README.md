@@ -31,3 +31,12 @@ Nothing existing in this repo was changed. Originals on the laptop were not chan
 | `dog-labrador-puppy-road-30s-v4.glb` | Labrador puppy, same rules and road strip as above. | 0.61 MB | Downloads\ots_props_split\labrador_puppy_road_30s_v4.fbx (Cascadeur scene: labrador_puppy_road_30s_v4.casc) |
 
 The v3 road and park files above are unchanged. v4 was tried in Lagan Test on 10 Dec 2026 and rejected (tiny steps, still glides); the Camera's ormeauGate Dog 1 / Dog 2 URLs are back on the v3 road files. Kept here for reference only.
+
+## Added 10 Dec 2026 (evening): v3b dogs = v3 road dogs, cleaned
+
+| File | What changed from `dog-*-road-30s.glb` (v3) |
+|---|---|
+| `dog-bordercollie-road-30s-v3b.glb` | Same leg, head, tail and body motion and same stretch of road. Travel speed now follows the planted paws (no creeping while the legs walk); paws step into place instead of sliding when she stops or sits; she starts facing the way she is about to walk and never turns more than her steps allow (no spinning on the spot). |
+| `dog-labrador-puppy-road-30s-v3b.glb` | Same as above for the puppy. |
+
+To go back: set the Camera's ormeauGate Dog 1 / Dog 2 URLs back to the v3 `dog-*-road-30s.glb` files (or restore the PlayCanvas checkpoint "Before v3b dogs").
