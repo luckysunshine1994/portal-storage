@@ -1,4 +1,4 @@
-// kowther-home.js v8.1  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
+// kowther-home.js v8.2  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
 // v8: left curtain painted from Katya's three references (drawn over the scan, rail included, always visible),
 //     opening and closing on the same words; things appear on the bed: phones, then (phones gone) milk and bread,
 //     which vanish one by one as they run out, then the organisation's bags (no particles); forms twice as big, on
@@ -8,6 +8,11 @@
 //     warm red and fades as they run out; the dark bag in front, the dulled paper bag behind, a sourdough loaf;
 //     boat tower same width as the mosque, sunk lower so its top (boat and people) is in view; the starlings
 //     spell a third message, IT WILL HAPPEN AGAIN.
+// v8.2: the room starts as a negative (colours inverted) and slowly turns dark as she switches off the light;
+//     painted curtain 20 cm higher, a little bigger and nearer; the scan curtain lifts 15 cm as it opens; milk and
+//     bread flash and go at once, with warm specks; the organisation's food comes on 'food bags', closer together
+//     and nearer, fading up slowly; sourdough lying flat; forms on the curtain in front (from the hidden first column
+//     on the left wall); the white turns a warm orange.
 // v7: the scan's own left curtain moves (in the splats, nothing painted): it draws aside on "fresh air from the
 //     balcony", warm light behind it, and closes on "you cannot go out". The room is the dark version again.
 //     Nothing of the room is ever drawn on the corridor side of its end (no block to walk through). Brighter, wider,
@@ -80,6 +85,12 @@ KowtherHome.attributes.add('curtainPaintUrls', { type: 'string', default: KH_GH 
 KowtherHome.attributes.add('curtainPaintGain', { type: 'number', default: 0.8, title: 'Painted curtain brightness' });
 KowtherHome.attributes.add('breadUrl', { type: 'string', default: KH_GH + 'props/kowther/bread-bag-soft.glb', title: 'Bread (baguettes in a paper bag)' });
 KowtherHome.attributes.add('sourdoughUrl', { type: 'string', default: KH_GH + 'props/kowther/sourdough-soft.glb', title: 'Sourdough loaf (from the organisation)' });
+KowtherHome.attributes.add('cueLightsOff', { type: 'number', default: 16.0, title: 'Negative room turns dark from (s, "switch off the light")' });
+KowtherHome.attributes.add('lightsOffTime', { type: 'number', default: 3.5, title: 'Negative to dark over (s)' });
+KowtherHome.attributes.add('whiteTint', { type: 'rgb', default: [1.0, 0.8, 0.58], title: 'The white (towers): warm tint' });
+KowtherHome.attributes.add('curtainPaintLift', { type: 'number', default: 0.2, title: 'Painted curtain: raise (m)' });
+KowtherHome.attributes.add('curtainPaintScale', { type: 'number', default: 1.1, title: 'Painted curtain: size x' });
+KowtherHome.attributes.add('curtainPaintNear', { type: 'number', default: 0.25, title: 'Painted curtain: nearer to you (m)' });
 KowtherHome.attributes.add('thirdWords', { type: 'string', default: 'IT WILL HAPPEN AGAIN', title: 'Third words' });
 KowtherHome.attributes.add('thirdHold', { type: 'number', default: 5, title: 'Third words hold for (s)' });
 KowtherHome.attributes.add('floorDark', { type: 'number', default: 0.6, title: 'Floor around you: how dark over your real room (0 = clear, 1 = black)' });
@@ -167,7 +178,7 @@ var KH_WALLDOOR = { halfW: 0.14, top: 0.207, front: 0.043 };   // kowther-home-w
 
 var KH_ROOM_GLSL = [
     'uniform float uGain; uniform float uWhite; uniform vec3 uEyeL; uniform float uNear; uniform float uNearR;',
-    'uniform float uHide; uniform float uClip; uniform vec2 uPol; uniform vec3 uPolCol; uniform vec3 uPolK; uniform float uOpen;',
+    'uniform float uHide; uniform float uClip; uniform vec2 uPol; uniform vec3 uPolCol; uniform vec3 uPolK; uniform float uOpen; uniform float uInv; uniform vec3 uWhiteCol;',
     'float khCurt(vec3 p, out float d, out float al) { vec2 q = p.xz - vec2(-0.88, -2.32); d = dot(q, vec2(0.818, 0.575)); al = dot(q, vec2(-0.575, 0.818));',
     '  return step(-0.12, d) * (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 2.27) * smoothstep(-0.15, 0.35, p.y) * (1.0 - smoothstep(3.35, 3.6, p.y)); }',
     'void modifySplatCenter(inout vec3 center) {',
@@ -177,6 +188,7 @@ var KH_ROOM_GLSL = [
     '  float nal = 2.27 - (2.27 - al) * (1.0 - w);',                       // drawn aside towards the outer edge of the bay
     '  float bil = 0.05 * w * sin(al * 9.0 + center.y * 2.3);',            // gathered folds
     '  center.xz += vec2(-0.575, 0.818) * (nal - al) + vec2(0.818, 0.575) * bil;',
+    '  center.y += 0.15 * w;',                                          // v8.2: lifted over the rail
     '}',
     'void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {',
     '  if (uOpen <= 0.0) return;',
@@ -201,7 +213,8 @@ var KH_ROOM_GLSL = [
     '  }',
     '  float cd; float cal; float cw = khCurt(center, cd, cal) * uOpen;',
     '  c += vec3(1.0, 0.93, 0.8) * cw * 0.35 * (0.4 + l);',                // light through the gathered fabric
-    '  c = mix(c, vec3(1.0), uWhite);',
+    '  c = mix(c, (vec3(1.0) - min(c, vec3(1.0))) * 0.85, uInv);',      // v8.2: the negative room at the start
+    '  c = mix(c, uWhiteCol, uWhite);',
     '  float dh = length(center.xz - uEyeL.xz);',
     '  float near = (1.0 - smoothstep(uNearR * 0.6, uNearR, dh)) * (1.0 - smoothstep(0.12, 0.35, center.y));',
     '  float a = color.a * mix(1.0, uNear, near * (1.0 - uWhite));',
@@ -214,7 +227,7 @@ var KH_ROOM_GLSL = [
 ].join('\n');
 var KH_ROOM_WGSL = [
     'uniform uGain: f32; uniform uWhite: f32; uniform uEyeL: vec3f; uniform uNear: f32; uniform uNearR: f32;',
-    'uniform uHide: f32; uniform uClip: f32; uniform uPol: vec2f; uniform uPolCol: vec3f; uniform uPolK: vec3f; uniform uOpen: f32;',
+    'uniform uHide: f32; uniform uClip: f32; uniform uPol: vec2f; uniform uPolCol: vec3f; uniform uPolK: vec3f; uniform uOpen: f32; uniform uInv: f32; uniform uWhiteCol: vec3f;',
     'fn khCurt(p: vec3f) -> vec3f { let q = p.xz - vec2f(-0.88, -2.32); let d = dot(q, vec2f(0.818, 0.575)); let al = dot(q, vec2f(-0.575, 0.818));',
     '  let w = step(-0.12, d) * (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 2.27) * smoothstep(-0.15, 0.35, p.y) * (1.0 - smoothstep(3.35, 3.6, p.y));',
     '  return vec3f(w, d, al); }',
@@ -225,7 +238,7 @@ var KH_ROOM_WGSL = [
     '  let al = k.z; let nal = 2.27 - (2.27 - al) * (1.0 - w);',
     '  let bil = 0.05 * w * sin(al * 9.0 + c0.y * 2.3);',
     '  let dxz = vec2f(-0.575, 0.818) * (nal - al) + vec2f(0.818, 0.575) * bil;',
-    '  *center = vec3f(c0.x + dxz.x, c0.y, c0.z + dxz.y);',
+    '  *center = vec3f(c0.x + dxz.x, c0.y + 0.15 * w, c0.z + dxz.y);',
     '}',
     'fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {',
     '  if (uniform.uOpen <= 0.0) { return; }',
@@ -251,7 +264,8 @@ var KH_ROOM_WGSL = [
     '  }',
     '  let cw = khCurt(center).x * uniform.uOpen;',
     '  c = c + vec3f(1.0, 0.93, 0.8) * cw * 0.35 * (0.4 + l);',
-    '  c = mix(c, vec3f(1.0), uniform.uWhite);',
+    '  c = mix(c, (vec3f(1.0) - min(c, vec3f(1.0))) * 0.85, uniform.uInv);',
+    '  c = mix(c, uniform.uWhiteCol, uniform.uWhite);',
     '  let dh = length(center.xz - uniform.uEyeL.xz);',
     '  let near = (1.0 - smoothstep(uniform.uNearR * 0.6, uniform.uNearR, dh)) * (1.0 - smoothstep(0.12, 0.35, center.y));',
     '  var a = col.a * mix(1.0, uniform.uNear, near * (1.0 - uniform.uWhite));',
@@ -593,11 +607,11 @@ KowtherHome.prototype._loadRoom = function () {
     var bmat = new pc.ShaderMaterial({
         uniqueName: 'khBackdrop',
         vertexGLSL: 'attribute vec3 aPosition; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; varying float vDy; void main() { vDy = normalize(aPosition).y; gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }',
-        fragmentGLSL: 'precision highp float; uniform float uAlpha; uniform float uLow; varying float vDy; void main() { gl_FragColor = vec4(0.004, 0.004, 0.006, uAlpha * mix(uLow, 1.0, smoothstep(-0.85, -0.35, vDy))); }',
+        fragmentGLSL: 'precision highp float; uniform float uAlpha; uniform float uLow; uniform float uInv; varying float vDy; void main() { gl_FragColor = vec4(mix(vec3(0.004, 0.004, 0.006), vec3(0.82, 0.82, 0.8), uInv), uAlpha * mix(uLow, 1.0, smoothstep(-0.85, -0.35, vDy))); }',
         attributes: { aPosition: pc.SEMANTIC_POSITION }
     });
     bmat.blendType = pc.BLEND_NORMAL; bmat.depthTest = false; bmat.depthWrite = false; bmat.cull = pc.CULLFACE_NONE;
-    bmat.setParameter('uAlpha', 1); bmat.setParameter('uLow', this.floorDark); bmat.update();   // v8: your floor shows through, darkened
+    bmat.setParameter('uAlpha', 1); bmat.setParameter('uLow', this.floorDark); bmat.setParameter('uInv', 1); bmat.update();   // v8: your floor shows through, darkened
     this._back.e.render.meshInstances[0].material = bmat;
     this._maskedMats.splice(this._maskedMats.indexOf(this._back.m), 1, bmat);
     this._back.m = bmat;
@@ -610,9 +624,11 @@ KowtherHome.prototype._loadRoom = function () {
 // a quad on the curtain wall (room coordinates, child of the room), floor to ceiling, crossfading the frames
 KowtherHome.prototype._buildCurtains = function () {
     var self = this, W = KH_WALL, dev = this.app.graphicsDevice;
-    var P = function (al, y) { return [W.c[0] + W.a[0] * al + W.n[0] * W.off, y, W.c[1] + W.a[1] * al + W.n[1] * W.off]; };
-    // image left edge = +a side (seen from the room, +a is to your left)
-    var pos = [].concat(P(W.paintL, W.h), P(W.paintR, W.h), P(W.paintR, W.y0), P(W.paintL, W.y0));
+    var off = W.off + this.curtainPaintNear, sc = this.curtainPaintScale;
+    var P = function (al, y) { return [W.c[0] + W.a[0] * al + W.n[0] * off, y, W.c[1] + W.a[1] * al + W.n[1] * off]; };
+    // image left edge = +a side (seen from the room, +a is to your left). v8.2: bigger, 20 cm higher, nearer to you
+    var am = (W.paintL + W.paintR) / 2, ah = (W.paintL - W.paintR) / 2 * sc, ym = (W.y0 + W.h) / 2 + this.curtainPaintLift, yh = (W.h - W.y0) / 2 * sc;
+    var pos = [].concat(P(am + ah, ym + yh), P(am - ah, ym + yh), P(am - ah, ym - yh), P(am + ah, ym - yh));
     var mesh = new pc.Mesh(dev);
     mesh.setPositions(pos); mesh.setUvs(0, [0, 0, 1, 0, 1, 1, 0, 1]); mesh.setIndices([0, 1, 2, 0, 2, 3]); mesh.update();
     var vs = 'attribute vec3 aPosition; attribute vec2 aUv0; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; varying vec2 vUv; void main() { vUv = aUv0; gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }';
@@ -711,7 +727,7 @@ KowtherHome.prototype._curtainWorld = function (i) {
 KowtherHome.prototype._roomParams = function (vt) {
     var r = this._room, g = r && r.ready && r.entity.gsplat;
     if (!g) return;
-    g.setParameter('uGain', this.roomGain); g.setParameter('uWhite', 0);
+    g.setParameter('uGain', this.roomGain); g.setParameter('uWhite', 0); g.setParameter('uInv', 1); g.setParameter('uWhiteCol', [this.whiteTint.r, this.whiteTint.g, this.whiteTint.b]);
     g.setParameter('uHide', 0); g.setParameter('uClip', 1); g.setParameter('uOpen', 0);
     g.setParameter('uPol', [0, 0]); g.setParameter('uPolCol', [this.policeColor.r, this.policeColor.g, this.policeColor.b]);
     g.setParameter('uPolK', [this.policeFalloff, this.policeCurtain, this.policeCeiling]);
@@ -1103,7 +1119,7 @@ KowtherHome.prototype._bagsGo = function () {
 // ================= v7: things in her room (phones, milk, the organisation's food, the forms) =================
 // room coordinates (x, y, z of the scan, floor y = 0); each comes out of particles and goes back into them
 var KH_BED = { milk1: [-0.45, 0.915, -1.35, 0], milk2: [0.2, 0.83, -1.75, 30], milk3: [-0.55, 0.88, -1.95, -15], bread1: [-0.1, 0.885, -2.1, 75],
-    grocery: [-0.05, 0.89, -1.3, 10], bag: [0.35, 0.83, -1.95, -25], sour: [-0.5, 0.9, -1.75, 40], milkB1: [0.3, 0.83, -1.5, 0] };
+    grocery: [-0.05, 0.9, -1.1, 10], bag: [0.32, 0.86, -1.42, -25], sour: [-0.38, 0.9, -1.45, 40], milkB1: [0.08, 0.88, -1.5, 0] };
 var KH_PHONES = [[-0.45, 0.915, -1.35, 20], [0.2, 0.83, -1.75, -35], [-0.15, 0.885, -2.15, 70], [-0.55, 0.88, -1.95, -10], [0.0, 0.89, -1.45, 125]];
 var KH_FLOOR = { bag1: [-0.86, 0, -0.53, 15], bag2: [-1.37, 0, -0.16, -25], grocery: [-0.39, 0, -0.69, 40], milk1: [-0.69, 0, -0.78, 0], milk2: [-1.54, 0, 0.09, 30] };
 var KH_FORMS5 = ['01_readable_occupation', '02_readable_ethnicity', '03_readable_work_history_income', '04_readable_ni_economy', '05_readable_economic_worth'];
@@ -1112,7 +1128,7 @@ var KH_FORMS10 = ['01_volume_identity_and_safety', '02_volume_work_history', '03
 // v8: twice as big. [along, height, width, tilt, wall]: wall 'c' = between the windows (along = along the curtain wall),
 // wall 'l' = the dark wall to your left (along = metres out from the curtain wall)
 var KH_FORM5_AT = [[0.0, 2.3, 1.24, -2, 'c'], [0.05, 1.5, 1.24, 3, 'c'], [1.05, 2.05, 1.24, 2, 'l'], [2.05, 1.85, 1.24, -3, 'l'], [-0.05, 0.85, 1.1, 1, 'c']];
-var KH_FORM10_AT = [[0.6, 2.75, 0.92, 6, 'l'], [1.55, 2.7, 0.92, -5, 'l'], [2.6, 2.6, 0.92, 4, 'l'], [0.55, 1.2, 0.92, -6, 'l'], [1.6, 1.1, 0.92, 5, 'l'],
+var KH_FORM10_AT = [[1.25, 2.2, 0.92, 6, 'c', 0.5], [1.55, 2.7, 0.92, -5, 'l'], [2.6, 2.6, 0.92, 4, 'l'], [1.95, 1.55, 0.92, -6, 'c', 0.5], [1.6, 1.1, 0.92, 5, 'l'],
     [2.6, 1.25, 0.92, -4, 'l'], [-0.45, 2.85, 0.8, 7, 'c'], [0.5, 2.9, 0.8, -6, 'c'], [-0.5, 1.15, 0.8, -7, 'c'], [0.55, 1.05, 0.8, 6, 'c']];
 var KH_LEFTWALL = 2.72;   // the dark wall to your left: along the curtain wall's +a axis at this distance
 
@@ -1143,6 +1159,12 @@ KowtherHome.prototype._propSpawn = function (key, url, at, size, pitch, opt) {
             var m = mi.material.clone(); m.blendType = pc.BLEND_NORMAL; m.opacity = 1; m.emissive = new pc.Color(0.002, 0.002, 0.002); m.update(); mi.material = m;
         }); });
         self._toProps(e, true);
+        if (opt.fadeIn) {
+            var mis0 = [], t0 = 0; e.findComponents('render').forEach(function (r) { mis0 = mis0.concat(r.meshInstances); });
+            mis0.forEach(function (mi) { mi.setParameter('material_opacity', 0); });
+            var up = function (dt) { t0 += dt; var a = pc.math.clamp(t0 / opt.fadeIn, 0, 1); a = a * a * (3 - 2 * a); mis0.forEach(function (mi) { mi.setParameter('material_opacity', a); }); if (a >= 1 || P.state === 'gone') self.app.off('update', up); };
+            self.app.on('update', up);
+        }
         if (opt.fx !== 'none') OtsFx.ghostIn(self.app, e, { count: opt.fx === 'light' ? 250 : 700, size: opt.fx === 'light' ? 0.004 : 0.006, layer: self._props, stencil: function () { return self._stencil(); }, duration: 1.4, seed: 300 + key.length * 7 });
         P.state = 'on'; P.e = e;
     };
@@ -1156,15 +1178,15 @@ KowtherHome.prototype._propGone = function (key, mode) {
     var e = P.e; P.state = 'gone';
     if (!e) return;
     var mis = []; e.findComponents('render').forEach(function (r) { mis = mis.concat(r.meshInstances); });
-    var warn = mode === 'warn', flashT = warn ? 1.6 : 0, fadeT = mode === 'soft' ? 1.8 : 1.3, t = 0, puffed = false;
+    var warn = mode === 'warn', flashT = 0, fadeT = mode === 'soft' ? 1.8 : (warn ? 1.0 : 1.3), t = 0, puffed = false;
     var tick = function (dt) {
         t += dt;
-        var red = warn && t < flashT ? Math.pow(Math.max(0, Math.sin(t / flashT * Math.PI * 2)), 2) : 0;   // two warm pulses: running out
+        var red = warn ? Math.sin(pc.math.clamp(t / fadeT, 0, 1) * Math.PI) : 0;   // v8.2: one warm flash as it goes
         var a = 1 - pc.math.clamp((t - flashT) / fadeT, 0, 1); a = a * a * (3 - 2 * a);
-        mis.forEach(function (mi) { mi.setParameter('material_opacity', a); mi.setParameter('material_emissive', [0.55 * red, 0.12 * red, 0.04 * red]); });
-        if (warn && !puffed && t >= flashT + 0.2) {                      // a few low specks, no big lift
+        mis.forEach(function (mi) { mi.setParameter('material_opacity', a); mi.setParameter('material_emissive', [0.9 * red, 0.3 * red, 0.06 * red]); });
+        if (warn && !puffed) {                      // a few low specks, no big lift
             puffed = true;
-            OtsFx.burst(self.app, { points: OtsFx.samplePoints(e, 160, 400 + key.length * 5), to: null, scatter: 0.12, rise: 0.1, color: [1, 0.85, 0.7], size: 0.004, duration: 1.2, stagger: 0.2, swirl: 0.05, additive: true, fadeIn: 0.05, fadeOut: 0.8, layer: self._props, stencil: function () { return self._stencil(); }, seed: 400 + key.length * 5 });
+            OtsFx.burst(self.app, { points: OtsFx.samplePoints(e, 160, 400 + key.length * 5), to: null, scatter: 0.15, rise: 0.15, color: [1, 0.45, 0.12], size: 0.005, duration: 1.4, stagger: 0.2, swirl: 0.05, additive: true, fadeIn: 0.05, fadeOut: 0.8, layer: self._props, stencil: function () { return self._stencil(); }, seed: 400 + key.length * 5 });
         }
         if (t >= flashT + fadeT) { self.app.off('update', tick); try { e.destroy(); } catch (err) { } }
     };
@@ -1190,7 +1212,7 @@ KowtherHome.prototype._formSpawn = function (name, at, t0) {
     var a = new pc.Asset('khForm_' + name, 'texture', { url: this.docsUrl + name + '.png' }, { mipmaps: true });
     a.ready(function () {
         if (self._ended || !self._room) return;
-        var hw = at[2] / 2, hh = at[2] * aspect / 2, rot = (at[3] || 0) * pc.math.DEG_TO_RAD, d = 0.16 + 0.004 * self._forms.indexOf(F);
+        var hw = at[2] / 2, hh = at[2] * aspect / 2, rot = (at[3] || 0) * pc.math.DEG_TO_RAD, d = (at[5] || 0.16) + 0.004 * self._forms.indexOf(F);
         var left = at[4] === 'l';
         var pt = function (u, v) {                                         // u along the image (left to right as you read it), v up
             var du = u * Math.cos(rot) - v * Math.sin(rot), y = at[1] + (u * Math.sin(rot) + v * Math.cos(rot));
@@ -1232,11 +1254,11 @@ KowtherHome.prototype._storyProps = function (vt) {
     if (vt >= this.cueMilkGone + 7.2) this._propGone('breadA1', 'warn');
     // the organisation's food: the dark bag in front, the dulled paper bag behind it, a sourdough loaf, milk
     if (!gone) {
-        var plain = { fx: 'none' };
-        if (vt >= this.cueAid) this._propSpawn('grocery', this.groceryUrl, KH_BED.grocery, 0.5, 0, plain);
-        if (vt >= this.cueAid + 5.6) this._propSpawn('bag', this.foodBagUrl, KH_BED.bag, 0.45, 0, plain);
-        if (vt >= this.cueAid + 9.6) this._propSpawn('milkB1', this.milkUrl, KH_BED.milkB1, 0.27, 0, light);
-        if (vt >= this.cueAid + 10.0 && this.sourdoughUrl) this._propSpawn('sour', this.sourdoughUrl, KH_BED.sour, 0.3, 0, light);
+        var plain = { fx: 'none', fadeIn: 2.0 };                       // v8.2: on "food bags", fading up slowly
+        if (vt >= this.cueAid + 7.0) this._propSpawn('grocery', this.groceryUrl, KH_BED.grocery, 0.5, 0, plain);
+        if (vt >= this.cueAid + 8.4) this._propSpawn('bag', this.foodBagUrl, KH_BED.bag, 0.45 * 1.15, 0, plain);
+        if (vt >= this.cueAid + 9.7) this._propSpawn('milkB1', this.milkUrl, KH_BED.milkB1, 0.27, 0, plain);
+        if (vt >= this.cueAid + 10.1 && this.sourdoughUrl) this._propSpawn('sour', this.sourdoughUrl, KH_BED.sour, 0.3, 90, plain);   // lying flat
     }
     // the forms, as she talks about skills: five, then ten more
     if (!this._formsOn && vt >= this.cueDocs - 1.5 && !gone) {
@@ -1406,6 +1428,10 @@ KowtherHome.prototype._story = function (dt, vt) {
     if (g && !this._ended) {
         g.setParameter('uGain', this.roomGain * (1 - fade));
         g.setParameter('uWhite', white);
+        g.setParameter('uWhiteCol', [this.whiteTint.r, this.whiteTint.g, this.whiteTint.b]);
+        var inv = 1 - pc.math.clamp((vt - this.cueLightsOff) / Math.max(this.lightsOffTime, 0.3), 0, 1); inv = inv * inv * (3 - 2 * inv);
+        g.setParameter('uInv', inv);
+        if (this._back && this._back.m) this._back.m.setParameter('uInv', inv);
         g.setParameter('uHide', hide);
         g.setParameter('uPol', pol);
         g.setParameter('uPolCol', [this.policeColor.r, this.policeColor.g, this.policeColor.b]);
@@ -1416,6 +1442,7 @@ KowtherHome.prototype._story = function (dt, vt) {
         this._white.e.enabled = white > 0.001 && this._inside;
         this._white.e.setPosition(eye);
         this._white.m.setParameter('uAlpha', white);
+        if (!this._whiteTinted) { this._whiteTinted = true; try { this._white.m.setParameter('uColor', [this.whiteTint.r, this.whiteTint.g, this.whiteTint.b]); } catch (e) { } }
         if (this._back) this._back.e.enabled = this._inside && fade < 1;
         if (this._back) this._back.m.setParameter('uAlpha', 1 - fade);
         if (this._doorDim && fade > 0) this._doorDim.enabled = fade < 1;
