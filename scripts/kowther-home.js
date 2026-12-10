@@ -1,4 +1,4 @@
-// kowther-home.js v8.2  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
+// kowther-home.js v8.3  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
 // v8: left curtain painted from Katya's three references (drawn over the scan, rail included, always visible),
 //     opening and closing on the same words; things appear on the bed: phones, then (phones gone) milk and bread,
 //     which vanish one by one as they run out, then the organisation's bags (no particles); forms twice as big, on
@@ -1443,7 +1443,7 @@ KowtherHome.prototype._story = function (dt, vt) {
         this._white.e.setPosition(eye);
         this._white.m.setParameter('uAlpha', white);
         if (!this._whiteTinted) { this._whiteTinted = true; try { this._white.m.setParameter('uColor', [this.whiteTint.r, this.whiteTint.g, this.whiteTint.b]); } catch (e) { } }
-        if (this._back) this._back.e.enabled = this._inside && fade < 1;
+        if (this._back) this._back.e.enabled = (this._inside || (this._state === 'open' && this._inCorridor) || this._state === 'inside') && fade < 1;   // v8.3: dark behind the room from the corridor too (was see-through until you stepped in)
         if (this._back) this._back.m.setParameter('uAlpha', 1 - fade);
         if (this._doorDim && fade > 0) this._doorDim.enabled = fade < 1;
     }
