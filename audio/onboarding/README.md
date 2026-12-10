@@ -1,0 +1,10 @@
+# Onboarding voice (test, 10 Dec 2026)
+
+Cut from Katya's WhatsApp voice note `WhatsApp Audio 2026-12-10 at 00.01.26` (mono MP3, 128 kbps, loudness-normalised to -16 LUFS).
+
+| File | Length | Source span | Used in |
+|---|---|---|---|
+| `onboarding_01_touch_screen_loop.mp3` | 0:21 | 0:03.0 - 0:22.75 ("To start this game, touch the screen here ... poke again") + 1.5 s silence | **Lagan Test** (ormeau-gate.js v10): loops on the launch page while the "Touch the screen here to begin" button shows |
+| `onboarding_02_welcome.mp3` | 1:35 | 0:24.3 - 1:59.6 ("Welcome to Open to Stay ... the birds might follow you") | **Lagan Test**: plays once you are in the headset. Cues (seconds into this file): 23.9 flash Chapter 1 label green, 29.7 flash footprints, 38.9 and 55.5 flash the Next chapter arrow + text. Stops as soon as a story starts |
+
+Link: `https://raw.githubusercontent.com/luckysunshine1994/portal-storage/main/audio/onboarding/<file>`
