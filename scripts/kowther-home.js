@@ -1,4 +1,4 @@
-// kowther-home.js v8.3  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
+// kowther-home.js v8.4  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
 // v8: left curtain painted from Katya's three references (drawn over the scan, rail included, always visible),
 //     opening and closing on the same words; things appear on the bed: phones, then (phones gone) milk and bread,
 //     which vanish one by one as they run out, then the organisation's bags (no particles); forms twice as big, on
@@ -88,7 +88,7 @@ KowtherHome.attributes.add('sourdoughUrl', { type: 'string', default: KH_GH + 'p
 KowtherHome.attributes.add('cueLightsOff', { type: 'number', default: 16.0, title: 'Negative room turns dark from (s, "switch off the light")' });
 KowtherHome.attributes.add('lightsOffTime', { type: 'number', default: 3.5, title: 'Negative to dark over (s)' });
 KowtherHome.attributes.add('whiteTint', { type: 'rgb', default: [1.0, 0.8, 0.58], title: 'The white (towers): warm tint' });
-KowtherHome.attributes.add('curtainPaintLift', { type: 'number', default: 0.2, title: 'Painted curtain: raise (m)' });
+KowtherHome.attributes.add('curtainPaintLift', { type: 'number', default: 0.1, title: 'Painted curtain: raise (m)' });   // v8.4: 0.1 (10 cm lower)
 KowtherHome.attributes.add('curtainPaintScale', { type: 'number', default: 1.1, title: 'Painted curtain: size x' });
 KowtherHome.attributes.add('curtainPaintNear', { type: 'number', default: 0.25, title: 'Painted curtain: nearer to you (m)' });
 KowtherHome.attributes.add('thirdWords', { type: 'string', default: 'IT WILL HAPPEN AGAIN', title: 'Third words' });
@@ -188,7 +188,7 @@ var KH_ROOM_GLSL = [
     '  float nal = 2.27 - (2.27 - al) * (1.0 - w);',                       // drawn aside towards the outer edge of the bay
     '  float bil = 0.05 * w * sin(al * 9.0 + center.y * 2.3);',            // gathered folds
     '  center.xz += vec2(-0.575, 0.818) * (nal - al) + vec2(0.818, 0.575) * bil;',
-    '  center.y += 0.15 * w;',                                          // v8.2: lifted over the rail
+    '  center.y += 0.05 * w;',                                          // v8.2: lifted over the rail
     '}',
     'void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {',
     '  if (uOpen <= 0.0) return;',
@@ -238,7 +238,7 @@ var KH_ROOM_WGSL = [
     '  let al = k.z; let nal = 2.27 - (2.27 - al) * (1.0 - w);',
     '  let bil = 0.05 * w * sin(al * 9.0 + c0.y * 2.3);',
     '  let dxz = vec2f(-0.575, 0.818) * (nal - al) + vec2f(0.818, 0.575) * bil;',
-    '  *center = vec3f(c0.x + dxz.x, c0.y + 0.15 * w, c0.z + dxz.y);',
+    '  *center = vec3f(c0.x + dxz.x, c0.y + 0.05 * w, c0.z + dxz.y);',
     '}',
     'fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {',
     '  if (uniform.uOpen <= 0.0) { return; }',
