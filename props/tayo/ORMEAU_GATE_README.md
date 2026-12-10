@@ -40,3 +40,7 @@ The v3 road and park files above are unchanged. v4 was tried in Lagan Test on 10
 | `dog-labrador-puppy-road-30s-v3b.glb` | Same as above for the puppy. |
 
 To go back: set the Camera's ormeauGate Dog 1 / Dog 2 URLs back to the v3 `dog-*-road-30s.glb` files (or restore the PlayCanvas checkpoint "Before v3b dogs").
+
+## v3c (10 Dec 2026, later): v3b with smoother turning
+
+`dog-*-road-30s-v3c.glb`: same as v3b, plus the heading the dog follows is smoothed over about 2 s and turns need a walking circle of at least 1 m (collie) / 0.6 m (puppy), so the collie no longer swings left and right at 3-4 s. Both start facing the way they first walk. This is the version the Camera's ormeauGate Dog 1 / Dog 2 now point at; v3 and v3b are unchanged.
