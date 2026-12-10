@@ -1,4 +1,4 @@
-// kowther-home.js v7  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
+// kowther-home.js v7.1  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
 // v7: the scan's own left curtain moves (in the splats, nothing painted): it draws aside on "fresh air from the
 //     balcony", warm light behind it, and closes on "you cannot go out". The room is the dark version again.
 //     Nothing of the room is ever drawn on the corridor side of its end (no block to walk through). Brighter, wider,
@@ -601,16 +601,16 @@ KowtherHome.prototype._buildCurtains = function () {
     var vs = 'attribute vec3 aPosition; attribute vec2 aUv0; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; varying vec2 vUv; void main() { vUv = aUv0; gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }';
     var fs = [
         'precision highp float;',
-        'uniform float uMix; uniform float uGain; uniform float uAlpha;',
+        'uniform float uMix; uniform float uGain; uniform float uAlpha; uniform float uGapU;',
         'varying vec2 vUv;',
         'void main() {',                                                   // v7: daylight behind the curtain (only seen where it draws aside)
-        '  float e = smoothstep(0.0, 0.18, vUv.x) * smoothstep(0.0, 0.18, 1.0 - vUv.x) * smoothstep(0.02, 0.25, vUv.y) * smoothstep(0.0, 0.12, 1.0 - vUv.y);',
+        '  float e = smoothstep(uGapU, uGapU + 0.1, vUv.x) * smoothstep(0.0, 0.06, 1.0 - vUv.x) * smoothstep(0.02, 0.25, vUv.y) * smoothstep(0.0, 0.12, 1.0 - vUv.y);',   // only in the gap
         '  gl_FragColor = vec4(vec3(1.0, 0.96, 0.88) * uGain, uAlpha * e);',
         '}'
     ].join('\n');
     var m = new pc.ShaderMaterial({ uniqueName: 'khCurtains', vertexGLSL: vs, fragmentGLSL: fs, attributes: { aPosition: pc.SEMANTIC_POSITION, aUv0: pc.SEMANTIC_TEXCOORD0 } });
     m.blendType = pc.BLEND_NORMAL; m.depthTest = false; m.depthWrite = false; m.cull = pc.CULLFACE_NONE;
-    m.setParameter('uMix', 0); m.setParameter('uGain', 1); m.setParameter('uAlpha', 1);
+    m.setParameter('uMix', 0); m.setParameter('uGain', 1); m.setParameter('uAlpha', 1); m.setParameter('uGapU', 1);
     m.update();
     this._maskedMats.push(m);
     var e = new pc.Entity('KowtherCurtains');
@@ -632,7 +632,11 @@ KowtherHome.prototype._updateCurtains = function (vt, gain) {
     C.open = k * pc.math.clamp(this.curtainOpen, 0, 0.9);
     var seen = ((this._state === 'open' && this._inCorridor) || this._state === 'inside') && !this._ended;
     C.entity.enabled = seen && k > 0.001;
-    if (C.entity.enabled) { C.mat.setParameter('uGain', this.curtainLight * gain); C.mat.setParameter('uAlpha', sm(k * 1.5)); }
+    if (C.entity.enabled) {
+        var W = KH_WALL, gapEnd = 0.88 + (2.27 - 0.88) * C.open;             // the curtain leaves al 0.88 .. gapEnd open
+        C.mat.setParameter('uGapU', pc.math.clamp((W.paintL - gapEnd) / (W.paintL - W.paintR), 0, 1));
+        C.mat.setParameter('uGain', this.curtainLight * gain); C.mat.setParameter('uAlpha', sm(k * 1.5));
+    }
     var r = this._room;
     if (r && r.ready && r.entity.gsplat) r.entity.gsplat.setParameter('uOpen', C.open);
     return 0;
