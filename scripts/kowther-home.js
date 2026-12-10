@@ -1,4 +1,9 @@
-// kowther-home.js v7.1  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
+// kowther-home.js v8  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
+// v8: left curtain painted from Katya's three references (drawn over the scan, rail included, always visible),
+//     opening and closing on the same words; things appear on the bed: phones, then (phones gone) milk and bread,
+//     which vanish one by one as they run out, then the organisation's bags (no particles); forms twice as big, on
+//     the wall between the windows and on the dark wall to your left; floor around you a little darker; boat tower
+//     lower so its top is in view; no burning, the towers break straight into rising black specks.
 // v7: the scan's own left curtain moves (in the splats, nothing painted): it draws aside on "fresh air from the
 //     balcony", warm light behind it, and closes on "you cannot go out". The room is the dark version again.
 //     Nothing of the room is ever drawn on the corridor side of its end (no block to walk through). Brighter, wider,
@@ -67,15 +72,20 @@ KowtherHome.attributes.add('curtainUrls', { type: 'string', default: KH_GH + 'pr
 KowtherHome.attributes.add('curtainFrames', { type: 'number', default: 9, title: 'Curtain frames used (1 = open ... 9 = just shut)' });
 KowtherHome.attributes.add('curtainsStart', { type: 'number', default: 12, title: 'Curtains start to swing shut at (s into her voice)' });
 KowtherHome.attributes.add('curtainsEnd', { type: 'number', default: 18, title: 'Curtains shut by (s)' });
-KowtherHome.attributes.add('curtainOpen', { type: 'number', default: 0.55, title: 'Curtain: how far it draws aside (0..0.9 of the bay)' });
+KowtherHome.attributes.add('curtainPaintUrls', { type: 'string', default: KH_GH + 'props/kowther/curtain-left-{n}.jpg', title: 'Painted left curtain, 3 states ({n} = 1 a little open .. 3 most)' });
+KowtherHome.attributes.add('curtainPaintGain', { type: 'number', default: 0.8, title: 'Painted curtain brightness' });
+KowtherHome.attributes.add('breadUrl', { type: 'string', default: KH_GH + 'props/kowther/bread-bag.glb', title: 'Bread (baguettes in a paper bag)' });
+KowtherHome.attributes.add('floorDark', { type: 'number', default: 0.6, title: 'Floor around you: how dark over your real room (0 = clear, 1 = black)' });
+KowtherHome.attributes.add('boatTowerScale', { type: 'number', default: 0.65, title: 'Boat tower: height x (so the boat on top is in view)' });
+KowtherHome.attributes.add('curtainOpen', { type: 'number', default: 0.35, title: 'Curtain: how far it draws aside (0..0.9 of the bay)' });
 KowtherHome.attributes.add('curtainLight', { type: 'number', default: 0.8, title: 'Curtain: light behind it' });
 KowtherHome.attributes.add('phoneUrls', { type: 'string', default: KH_GH + 'props/kowther/phone-{n}.glb', title: 'Phones on the bed ({n} = 1..5)' });
 KowtherHome.attributes.add('cuePhones', { type: 'number', default: 75.4, title: 'Phones appear on the bed (s; "everyone is on their phone")' });
-KowtherHome.attributes.add('milkUrl', { type: 'string', default: KH_GH + 'props/kowther/milk-jug.glb', title: 'Milk jug' });
+KowtherHome.attributes.add('milkUrl', { type: 'string', default: KH_GH + 'props/kowther/milk-jug-smooth.glb', title: 'Milk jug' });
 KowtherHome.attributes.add('cueMilk', { type: 'number', default: 92.5, title: 'Milk jugs appear (s; "their milk")' });
 KowtherHome.attributes.add('cueMilkGone', { type: 'number', default: 97.6, title: 'Milk jugs gone (s; "we don\'t have anything")' });
-KowtherHome.attributes.add('foodBagUrl', { type: 'string', default: KH_GH + 'props/kowther/food-bag.glb', title: 'Food bag (organisation)' });
-KowtherHome.attributes.add('groceryUrl', { type: 'string', default: KH_GH + 'props/kowther/grocery-haul-dull.glb', title: 'Grocery haul (colours dulled)' });
+KowtherHome.attributes.add('foodBagUrl', { type: 'string', default: KH_GH + 'props/kowther/food-bag-smooth.glb', title: 'Food bag (organisation)' });
+KowtherHome.attributes.add('groceryUrl', { type: 'string', default: KH_GH + 'props/kowther/grocery-haul-dull-smooth.glb', title: 'Grocery haul (colours dulled)' });
 KowtherHome.attributes.add('cueAid', { type: 'number', default: 110.0, title: 'First food bag (s; "organization"); grocery 115.6, second bag 117.2, milk 119.6' });
 KowtherHome.attributes.add('docsUrl', { type: 'string', default: KH_GH + 'props/kowther/forms/', title: 'Folder of the forms (transparent PNGs)' });
 KowtherHome.attributes.add('cueDocs', { type: 'number', default: 156.0, title: 'The 5 readable forms start (s; skills)' });
@@ -152,7 +162,7 @@ var KH_ROOM_GLSL = [
     'uniform float uGain; uniform float uWhite; uniform vec3 uEyeL; uniform float uNear; uniform float uNearR;',
     'uniform float uHide; uniform float uClip; uniform vec2 uPol; uniform vec3 uPolCol; uniform vec3 uPolK; uniform float uOpen;',
     'float khCurt(vec3 p, out float d, out float al) { vec2 q = p.xz - vec2(-0.88, -2.32); d = dot(q, vec2(0.818, 0.575)); al = dot(q, vec2(-0.575, 0.818));',
-    '  return step(-0.12, d) * (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 2.27) * smoothstep(-0.15, 0.35, p.y) * (1.0 - smoothstep(2.95, 3.35, p.y)); }',
+    '  return step(-0.12, d) * (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 2.27) * smoothstep(-0.15, 0.35, p.y) * (1.0 - smoothstep(3.35, 3.6, p.y)); }',
     'void modifySplatCenter(inout vec3 center) {',
     '  if (uOpen <= 0.0) return;',
     '  float d; float al; float w = khCurt(center, d, al) * uOpen;',
@@ -199,7 +209,7 @@ var KH_ROOM_WGSL = [
     'uniform uGain: f32; uniform uWhite: f32; uniform uEyeL: vec3f; uniform uNear: f32; uniform uNearR: f32;',
     'uniform uHide: f32; uniform uClip: f32; uniform uPol: vec2f; uniform uPolCol: vec3f; uniform uPolK: vec3f; uniform uOpen: f32;',
     'fn khCurt(p: vec3f) -> vec3f { let q = p.xz - vec2f(-0.88, -2.32); let d = dot(q, vec2f(0.818, 0.575)); let al = dot(q, vec2f(-0.575, 0.818));',
-    '  let w = step(-0.12, d) * (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 2.27) * smoothstep(-0.15, 0.35, p.y) * (1.0 - smoothstep(2.95, 3.35, p.y));',
+    '  let w = step(-0.12, d) * (1.0 - step(0.45, d)) * step(0.88, al) * step(al, 2.27) * smoothstep(-0.15, 0.35, p.y) * (1.0 - smoothstep(3.35, 3.6, p.y));',
     '  return vec3f(w, d, al); }',
     'fn modifySplatCenter(center: ptr<function, vec3f>) {',
     '  if (uniform.uOpen <= 0.0) { return; }',
@@ -580,7 +590,7 @@ KowtherHome.prototype._loadRoom = function () {
         attributes: { aPosition: pc.SEMANTIC_POSITION }
     });
     bmat.blendType = pc.BLEND_NORMAL; bmat.depthTest = false; bmat.depthWrite = false; bmat.cull = pc.CULLFACE_NONE;
-    bmat.setParameter('uAlpha', 1); bmat.setParameter('uLow', this.nearSeeThrough); bmat.update();
+    bmat.setParameter('uAlpha', 1); bmat.setParameter('uLow', this.floorDark); bmat.update();   // v8: your floor shows through, darkened
     this._back.e.render.meshInstances[0].material = bmat;
     this._maskedMats.splice(this._maskedMats.indexOf(this._back.m), 1, bmat);
     this._back.m = bmat;
@@ -601,23 +611,30 @@ KowtherHome.prototype._buildCurtains = function () {
     var vs = 'attribute vec3 aPosition; attribute vec2 aUv0; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; varying vec2 vUv; void main() { vUv = aUv0; gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }';
     var fs = [
         'precision highp float;',
-        'uniform float uMix; uniform float uGain; uniform float uAlpha; uniform float uGapU;',
+        'uniform sampler2D uA; uniform sampler2D uB; uniform float uMix; uniform float uGain; uniform float uAlpha; uniform float uGapU;',
         'varying vec2 vUv;',
-        'void main() {',                                                   // v7: daylight behind the curtain (only seen where it draws aside)
-        '  float e = smoothstep(uGapU, uGapU + 0.1, vUv.x) * smoothstep(0.0, 0.06, 1.0 - vUv.x) * smoothstep(0.02, 0.25, vUv.y) * smoothstep(0.0, 0.12, 1.0 - vUv.y);',   // only in the gap
-        '  gl_FragColor = vec4(vec3(1.0, 0.96, 0.88) * uGain, uAlpha * e);',
+        'void main() {',                                                   // v8: Katya's painted states, edges feathered into the scan
+        '  vec3 c = mix(texture2D(uA, vUv).rgb, texture2D(uB, vUv).rgb, uMix) * uGain;',
+        '  float e = smoothstep(0.0, 0.05, vUv.x) * smoothstep(0.0, 0.05, 1.0 - vUv.x) * smoothstep(0.0, 0.04, vUv.y) * smoothstep(0.0, 0.07, 1.0 - vUv.y);',
+        '  gl_FragColor = vec4(c, uAlpha * e);',
         '}'
     ].join('\n');
     var m = new pc.ShaderMaterial({ uniqueName: 'khCurtains', vertexGLSL: vs, fragmentGLSL: fs, attributes: { aPosition: pc.SEMANTIC_POSITION, aUv0: pc.SEMANTIC_TEXCOORD0 } });
     m.blendType = pc.BLEND_NORMAL; m.depthTest = false; m.depthWrite = false; m.cull = pc.CULLFACE_NONE;
-    m.setParameter('uMix', 0); m.setParameter('uGain', 1); m.setParameter('uAlpha', 1); m.setParameter('uGapU', 1);
+    m.setParameter('uMix', 0); m.setParameter('uGain', 1); m.setParameter('uAlpha', 0); m.setParameter('uGapU', 1);
     m.update();
     this._maskedMats.push(m);
     var e = new pc.Entity('KowtherCurtains');
-    e.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, m)], layers: [this._curtLayer.id], castShadows: false });
+    m.depthTest = false;
+    e.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, m)], layers: [this._props.id], castShadows: false });   // v8: over the scan, always seen
     e.enabled = false;
     this._room.entity.addChild(e);
-    this._curt = { entity: e, mat: m, open: 0 };
+    this._curt = { entity: e, mat: m, open: 0, tex: [], shown: '' };
+    for (var i = 1; i <= 3; i++) (function (i) {
+        var a = new pc.Asset('khCurtainPaint' + i, 'texture', { url: self.curtainPaintUrls.replace('{n}', i) }, { mipmaps: true });
+        a.ready(function () { self._curt.tex[i - 1] = a.resource; self._curt.shown = ''; });
+        self.app.assets.add(a); self.app.assets.load(a);
+    })(i);
 };
 
 // v7: how far the scan's left curtain is drawn aside (0..1); the quad behind it is the daylight. Returns 0 (nothing hidden).
@@ -631,11 +648,15 @@ KowtherHome.prototype._updateCurtains = function (vt, gain) {
     else if (vt >= c0 && vt < c1) k = (1 - 0.12 * (0.5 - 0.5 * Math.cos((c0 - o1) * 2.0))) * (1 - sm((vt - c0) / Math.max(c1 - c0, 0.5)));
     C.open = k * pc.math.clamp(this.curtainOpen, 0, 0.9);
     var seen = ((this._state === 'open' && this._inCorridor) || this._state === 'inside') && !this._ended;
-    C.entity.enabled = seen && k > 0.001;
+    // v8: painted states over it: fade in on the first (a little open), through the second to the third, and back
+    var alpha = pc.math.clamp((vt - (o0 - 0.4)) / 1.2, 0, 1) * (1 - pc.math.clamp((vt - c1) / 1.2, 0, 1));
+    var f = 2 * k;                                                         // 0 = state 1 .. 2 = state 3
+    C.entity.enabled = seen && alpha > 0.001 && !!C.tex[0] && !!C.tex[1] && !!C.tex[2];
     if (C.entity.enabled) {
-        var W = KH_WALL, gapEnd = 0.88 + (2.27 - 0.88) * C.open;             // the curtain leaves al 0.88 .. gapEnd open
-        C.mat.setParameter('uGapU', pc.math.clamp((W.paintL - gapEnd) / (W.paintL - W.paintR), 0, 1));
-        C.mat.setParameter('uGain', this.curtainLight * gain); C.mat.setParameter('uAlpha', sm(k * 1.5));
+        var i0 = Math.min(1, Math.floor(f)), u = pc.math.clamp(f - i0, 0, 1), key = i0 + '';
+        if (key !== C.shown) { C.shown = key; C.mat.setParameter('uA', C.tex[i0]); C.mat.setParameter('uB', C.tex[i0 + 1]); }
+        C.mat.setParameter('uMix', u * u * (3 - 2 * u));
+        C.mat.setParameter('uGain', this.curtainPaintGain * gain); C.mat.setParameter('uAlpha', alpha);
     }
     var r = this._room;
     if (r && r.ready && r.entity.gsplat) r.entity.gsplat.setParameter('uOpen', C.open);
@@ -788,8 +809,9 @@ KowtherHome.prototype._spawnTower = function (url, side, key) {
         var e = a.resource.instantiateRenderEntity();
         var F = self._frame(), T = self._towerPos(side);
         var s = self.towerHeight / 0.952;
-        e.setLocalScale(s * self.towerThick, s, s * self.towerThick);
-        e.setPosition(T.pos.x, F.fy + 0.476 * s - self.towerDrop, T.pos.z);
+        var hs = key === 'boat' ? self.boatTowerScale : 1;                 // v8: the boat tower lower, its top in view
+        e.setLocalScale(s * self.towerThick, s * hs, s * self.towerThick);
+        e.setPosition(T.pos.x, F.fy + 0.476 * s * hs - self.towerDrop, T.pos.z);
         e.setEulerAngles(0, Math.atan2(T.dir.x, T.dir.z) * pc.math.RAD_TO_DEG + 180 + side * 20, 0);
         self.app.root.addChild(e);
         var mats = [];
@@ -797,7 +819,7 @@ KowtherHome.prototype._spawnTower = function (url, side, key) {
             r.layers = [self._props.id]; r.castShadows = false;
             r.meshInstances.forEach(function (mi) { var m = self._towerMat(mi.material); mi.material = m; mats.push(m); self._maskedMats.push(m); });
         });
-        self['_' + key] = { state: 'on', entity: e, mats: mats, floor: F.fy - self.towerDrop };
+        self['_' + key] = { state: 'on', entity: e, mats: mats, floor: F.fy - self.towerDrop, h: self.towerHeight * hs };
     });
 };
 
@@ -806,7 +828,7 @@ KowtherHome.prototype._updateTower = function (key, cue, vt, top) {
     if (!T || T.state !== 'on') return;
     var k = pc.math.clamp((vt - cue) / Math.max((top || cue + this.riseTime) - cue, 0.5), 0, 1);
     k = k * (2 - k);                                          // steady, easing into the top as the word comes
-    for (var i = 0; i < T.mats.length; i++) { T.mats[i].setParameter('uReveal', k * (this.towerHeight + 0.6)); T.mats[i].setParameter('uFloor', T.floor); }
+    for (var i = 0; i < T.mats.length; i++) { T.mats[i].setParameter('uReveal', k * ((T.h || this.towerHeight) + 0.6)); T.mats[i].setParameter('uFloor', T.floor); }
 };
 
 // ================= points of light (GPU only: 10,000 soft glows, slow, kept off your eyes) =================
@@ -1072,16 +1094,22 @@ KowtherHome.prototype._bagsGo = function () {
 
 // ================= v7: things in her room (phones, milk, the organisation's food, the forms) =================
 // room coordinates (x, y, z of the scan, floor y = 0); each comes out of particles and goes back into them
+var KH_BED = { milk1: [-0.45, 0.915, -1.35, 0], milk2: [0.2, 0.83, -1.75, 30], bread1: [-0.15, 0.885, -2.15, 60], bread2: [-0.55, 0.88, -1.95, -20],
+    bag1: [-0.3, 0.9, -1.55, 15], bag2: [0.15, 0.85, -2.0, -25], grocery: [-0.55, 0.88, -2.05, 40], milkB1: [0.25, 0.83, -1.55, 0], milkB2: [-0.6, 0.9, -1.3, 20] };
 var KH_PHONES = [[-0.45, 0.915, -1.35, 20], [0.2, 0.83, -1.75, -35], [-0.15, 0.885, -2.15, 70], [-0.55, 0.88, -1.95, -10], [0.0, 0.89, -1.45, 125]];
 var KH_FLOOR = { bag1: [-0.86, 0, -0.53, 15], bag2: [-1.37, 0, -0.16, -25], grocery: [-0.39, 0, -0.69, 40], milk1: [-0.69, 0, -0.78, 0], milk2: [-1.54, 0, 0.09, 30] };
 var KH_FORMS5 = ['01_readable_occupation', '02_readable_ethnicity', '03_readable_work_history_income', '04_readable_ni_economy', '05_readable_economic_worth'];
 var KH_FORMS10 = ['01_volume_identity_and_safety', '02_volume_work_history', '03_volume_job_and_salary', '04_volume_points', '05_volume_growth', '06_volume_earned', '07_volume_50k', '08_volume_ni_attitudes', '09_volume_permission_to_work', '10_volume_counterpoint'];
 // on the curtain wall: [along the wall (+ = left), centre height, width, tilt deg]
-var KH_FORM5_AT = [[-0.42, 2.15, 0.62, -3], [0.38, 2.2, 0.62, 4], [-0.35, 1.62, 0.62, 2], [0.45, 1.58, 0.62, -4], [0.02, 1.07, 0.62, 1]];
-var KH_FORM10_AT = [[1.35, 2.45, 0.46, 7], [-1.4, 2.5, 0.46, -6], [1.75, 1.6, 0.46, -5], [-1.65, 1.75, 0.46, 8], [0.95, 0.95, 0.46, 3], [-1.0, 1.0, 0.46, -8],
-    [2.25, 2.25, 0.46, 5], [-2.2, 2.15, 0.46, -4], [1.15, 2.9, 0.42, -7], [-0.9, 2.85, 0.42, 6]];
+// v8: twice as big. [along, height, width, tilt, wall]: wall 'c' = between the windows (along = along the curtain wall),
+// wall 'l' = the dark wall to your left (along = metres out from the curtain wall)
+var KH_FORM5_AT = [[0.0, 2.3, 1.24, -2, 'c'], [0.05, 1.5, 1.24, 3, 'c'], [1.05, 2.05, 1.24, 2, 'l'], [2.05, 1.85, 1.24, -3, 'l'], [-0.05, 0.85, 1.1, 1, 'c']];
+var KH_FORM10_AT = [[0.6, 2.75, 0.92, 6, 'l'], [1.55, 2.7, 0.92, -5, 'l'], [2.6, 2.6, 0.92, 4, 'l'], [0.55, 1.2, 0.92, -6, 'l'], [1.6, 1.1, 0.92, 5, 'l'],
+    [2.6, 1.25, 0.92, -4, 'l'], [-0.45, 2.85, 0.8, 7, 'c'], [0.5, 2.9, 0.8, -6, 'c'], [-0.5, 1.15, 0.8, -7, 'c'], [0.55, 1.05, 0.8, 6, 'c']];
+var KH_LEFTWALL = 2.72;   // the dark wall to your left: along the curtain wall's +a axis at this distance
 
-KowtherHome.prototype._propSpawn = function (key, url, at, size, pitch, delayFx) {
+KowtherHome.prototype._propSpawn = function (key, url, at, size, pitch, opt) {
+    opt = opt || {};
     var self = this;
     if (!this._kp) this._kp = {};
     if (this._kp[key]) return;
@@ -1104,19 +1132,19 @@ KowtherHome.prototype._propSpawn = function (key, url, at, size, pitch, delayFx)
             e.setPosition(w.x - (b1.center.x - w.x), w.y + (w.y - b1.getMin().y), w.z - (b1.center.z - w.z));
         }
         self._toProps(e, true);
-        OtsFx.ghostIn(self.app, e, { count: 700, size: 0.006, layer: self._props, stencil: function () { return self._stencil(); }, duration: 1.5, seed: 300 + key.length * 7 });
+        if (opt.fx !== 'none') OtsFx.ghostIn(self.app, e, { count: opt.fx === 'light' ? 250 : 700, size: opt.fx === 'light' ? 0.004 : 0.006, layer: self._props, stencil: function () { return self._stencil(); }, duration: 1.4, seed: 300 + key.length * 7 });
         P.state = 'on'; P.e = e;
     };
     if (this._glbCache[url]) { var c = this._glbCache[url]; if (c.loaded) go(c); else c.ready(go); }
     else this._glbCache[url] = this._loadGlb('kp' + key, url, go);
 };
 
-KowtherHome.prototype._propGone = function (key) {
+KowtherHome.prototype._propGone = function (key, black) {
     var P = this._kp && this._kp[key], self = this;
     if (!P || P.state === 'gone') return;
     var e = P.e; P.state = 'gone';
     if (!e) return;
-    OtsFx.ghostOut(this.app, e, { count: 900, size: 0.007, scatter: 0.5, rise: 0.6, layer: this._props, stencil: function () { return self._stencil(); }, duration: 2.0, seed: 400 + key.length * 5 });
+    OtsFx.ghostOut(this.app, e, { count: 600, size: 0.006, scatter: 0.4, rise: 0.4, color: black ? [0.02, 0.02, 0.025] : [1, 1, 1], additive: !black, layer: this._props, stencil: function () { return self._stencil(); }, duration: 1.8, seed: 400 + key.length * 5 });
     setTimeout(function () { try { e.destroy(); } catch (err) { } }, 2500);
 };
 
@@ -1140,9 +1168,12 @@ KowtherHome.prototype._formSpawn = function (name, at, t0) {
     a.ready(function () {
         if (self._ended || !self._room) return;
         var hw = at[2] / 2, hh = at[2] * aspect / 2, rot = (at[3] || 0) * pc.math.DEG_TO_RAD, d = 0.16 + 0.004 * self._forms.indexOf(F);
-        var pt = function (u, v) {                                         // u along the image (+ = towards -a), v up
-            var al = at[0] - (u * Math.cos(rot) - v * Math.sin(rot)), y = at[1] + (u * Math.sin(rot) + v * Math.cos(rot));
-            return [W.c[0] + W.a[0] * al + W.n[0] * d, y, W.c[1] + W.a[1] * al + W.n[1] * d];
+        var left = at[4] === 'l';
+        var pt = function (u, v) {                                         // u along the image (left to right as you read it), v up
+            var du = u * Math.cos(rot) - v * Math.sin(rot), y = at[1] + (u * Math.sin(rot) + v * Math.cos(rot));
+            if (!left) { var al = at[0] - du; return [W.c[0] + W.a[0] * al + W.n[0] * d, y, W.c[1] + W.a[1] * al + W.n[1] * d]; }
+            var dn = at[0] - du, al2 = KH_LEFTWALL - (d - 0.12);           // reading from the room: left to right = towards the curtain wall
+            return [W.c[0] + W.a[0] * al2 + W.n[0] * dn, y, W.c[1] + W.a[1] * al2 + W.n[1] * dn];
         };
         var pos = [].concat(pt(-hw, hh), pt(hw, hh), pt(hw, -hh), pt(-hw, -hh));
         var mesh = new pc.Mesh(self.app.graphicsDevice);
@@ -1161,21 +1192,27 @@ KowtherHome.prototype._storyProps = function (vt) {
     var self = this;
     if (!this._room || !this._room.ready) return;
     var gone = vt >= this.propsGone;
-    // phones on the bed, one after another
+    // phones on the bed, one after another; gone into black before the milk
     for (var i = 0; i < KH_PHONES.length; i++) {
-        if (vt >= this.cuePhones + i * 0.35 && !gone) this._propSpawn('phone' + i, this.phoneUrls.replace('{n}', i + 1), KH_PHONES[i], 0.16, -90);
+        if (vt >= this.cuePhones + i * 0.35 && vt < this.cueMilk - 3) this._propSpawn('phone' + i, this.phoneUrls.replace('{n}', i + 1), KH_PHONES[i], 0.16, -90);
+        if (vt >= this.cueMilk - 3 + i * 0.25) this._propGone('phone' + i, true);
     }
-    // milk: there at first, then finished
-    if (vt >= this.cueMilk && vt < this.cueMilkGone) { this._propSpawn('milkA1', this.milkUrl, KH_FLOOR.milk1, 0.27); }
-    if (vt >= this.cueMilk + 0.5 && vt < this.cueMilkGone) { this._propSpawn('milkA2', this.milkUrl, KH_FLOOR.milk2, 0.27); }
-    if (vt >= this.cueMilkGone) { this._propGone('milkA1'); this._propGone('milkA2'); }
-    // the organisation's food: a bag, the grocery haul, another bag, milk again
+    // milk and bread where the phones were; they run out one by one
+    var light = { fx: 'light' };
+    if (vt < this.cueMilkGone) { if (vt >= this.cueMilk) this._propSpawn('milkA1', this.milkUrl, KH_BED.milk1, 0.27, 0, light); if (vt >= this.cueMilk + 0.4) this._propSpawn('milkA2', this.milkUrl, KH_BED.milk2, 0.27, 0, light); }
+    if (this.breadUrl && vt < this.cueMilkGone + 6) { if (vt >= this.cueMilk + 1.1) this._propSpawn('breadA1', this.breadUrl, KH_BED.bread1, 0.42, 0, light); if (vt >= this.cueMilk + 1.5) this._propSpawn('breadA2', this.breadUrl, KH_BED.bread2, 0.42, 0, light); }
+    if (vt >= this.cueMilkGone) this._propGone('milkA1');
+    if (vt >= this.cueMilkGone + 3.0) this._propGone('milkA2');
+    if (vt >= this.cueMilkGone + 6.3) this._propGone('breadA1');
+    if (vt >= this.cueMilkGone + 7.8) this._propGone('breadA2');
+    // the organisation's food on the bed: just there, no particles
     if (!gone) {
-        if (vt >= this.cueAid) this._propSpawn('bag1', this.foodBagUrl, KH_FLOOR.bag1, 0.45);
-        if (vt >= this.cueAid + 5.6) this._propSpawn('grocery', this.groceryUrl, KH_FLOOR.grocery, 0.5);
-        if (vt >= this.cueAid + 7.2) this._propSpawn('bag2', this.foodBagUrl, KH_FLOOR.bag2, 0.45);
-        if (vt >= this.cueAid + 9.6) this._propSpawn('milkB1', this.milkUrl, KH_FLOOR.milk1, 0.27);
-        if (vt >= this.cueAid + 10.1) this._propSpawn('milkB2', this.milkUrl, KH_FLOOR.milk2, 0.27);
+        var plain = { fx: 'none' };
+        if (vt >= this.cueAid) this._propSpawn('bag1', this.foodBagUrl, KH_BED.bag1, 0.45, 0, plain);
+        if (vt >= this.cueAid + 5.6) this._propSpawn('grocery', this.groceryUrl, KH_BED.grocery, 0.5, 0, plain);
+        if (vt >= this.cueAid + 7.2) this._propSpawn('bag2', this.foodBagUrl, KH_BED.bag2, 0.45, 0, plain);
+        if (vt >= this.cueAid + 9.6) this._propSpawn('milkB1', this.milkUrl, KH_BED.milkB1, 0.27, 0, light);
+        if (vt >= this.cueAid + 10.0 && this.breadUrl) this._propSpawn('breadB1', this.breadUrl, KH_BED.bread1, 0.42, 0, light);
     }
     // the forms, as she talks about skills: five, then ten more
     if (!this._formsOn && vt >= this.cueDocs - 1.5 && !gone) {
@@ -1297,9 +1334,7 @@ KowtherHome.prototype._story = function (dt, vt) {
         this._broken = true; this._burnT = this._time;                    // v7: first they catch fire (orange) ...
     }
     if (this._burnT !== undefined && !this._burst) {
-        var kb = pc.math.clamp((this._time - this._burnT) / 0.6, 0, 1);
-        [this._boat, this._mosque].forEach(function (T) { if (T && T.mats) T.mats.forEach(function (m) { m.setParameter('uBurn', kb); }); });
-        if (this._time - this._burnT >= 0.7) {                            // ... then embers, rising black specks, starlings
+        if (true) {                                                       // v8: no burning, straight into the specks                            // ... then embers, rising black specks, starlings
             this._burst = true;
             var B = this._bFlock = this._startFlock('black');
             if (B) {
@@ -1307,9 +1342,7 @@ KowtherHome.prototype._story = function (dt, vt) {
                 var per = Math.max(500, Math.round(this.breakParticles));
                 [this._boat, this._mosque].forEach(function (T, ti) {
                     var from = OtsFx.samplePoints(T.entity, per, 91 + ti);
-                    var embers = OtsFx.samplePoints(T.entity, Math.round(per * 0.5), 191 + ti);
                     OtsFx._showRenders(T.entity, false);
-                    OtsFx.burst(self.app, { points: embers, to: null, scatter: 2.5, rise: 5, color: [1.0, 0.45, 0.08], size: self.birdSize * 1.1, duration: 2.4, stagger: 0.35, swirl: 0.6, additive: true, fadeIn: 0.02, fadeOut: 1.6, layer: self._props, stencil: function () { return self._stencil(); }, seed: 195 + ti });
                     OtsFx.burst(self.app, { points: from, to: null, scatter: 3.5, rise: 10, color: [0.02, 0.02, 0.03], size: self.birdSize * 0.6, duration: self.breakTime, stagger: 0.55, swirl: 1.2, additive: false, fadeIn: 0.5, fadeOut: self.breakTime * 0.45, layer: self._props, stencil: function () { return self._stencil(); }, seed: 95 + ti });
                     setTimeout(function () { try { T.entity.destroy(); } catch (e) { } }, 1000);
                 });
