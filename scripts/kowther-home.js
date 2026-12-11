@@ -1,4 +1,4 @@
-// kowther-home.js v8.4  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
+// kowther-home.js v8.5  (Open to Stay - Kowther chapter, Lagan Test)  10 Dec 2026
 // v8: left curtain painted from Katya's three references (drawn over the scan, rail included, always visible),
 //     opening and closing on the same words; things appear on the bed: phones, then (phones gone) milk and bread,
 //     which vanish one by one as they run out, then the organisation's bags (no particles); forms twice as big, on
@@ -1258,7 +1258,7 @@ KowtherHome.prototype._storyProps = function (vt) {
         if (vt >= this.cueAid + 7.0) this._propSpawn('grocery', this.groceryUrl, KH_BED.grocery, 0.5, 0, plain);
         if (vt >= this.cueAid + 8.4) this._propSpawn('bag', this.foodBagUrl, KH_BED.bag, 0.45 * 1.15, 0, plain);
         if (vt >= this.cueAid + 9.7) this._propSpawn('milkB1', this.milkUrl, KH_BED.milkB1, 0.27, 0, plain);
-        if (vt >= this.cueAid + 10.1 && this.sourdoughUrl) this._propSpawn('sour', this.sourdoughUrl, KH_BED.sour, 0.3, 90, plain);   // lying flat
+        if (vt >= this.cueAid + 10.1 && this.sourdoughUrl) this._propSpawn('sour', this.sourdoughUrl, KH_BED.sour, 0.3, -90, plain);   // lying flat, crust up (v8.5)
     }
     // the forms, as she talks about skills: five, then ten more
     if (!this._formsOn && vt >= this.cueDocs - 1.5 && !gone) {

@@ -1,4 +1,4 @@
-// story-atmos.js v1  (Open to Stay, Lagan Test)  10 Dec 2026
+// story-atmos.js v2  (Open to Stay, Lagan Test)  11 Dec 2026  (v2: Israel atmos = Katya's quieter unedited2)
 // Katya's atmos tracks, layered under the story voices. Sits on the same entity as the chapter scripts and
 // wraps their voice start, so their own files stay untouched:
 //   Tayo:    park atmos with voice 1 (Ormeau Park), farm atmos with voice 2 (Nigeria), same moment.
@@ -11,7 +11,7 @@ var SA_GH = 'https://raw.githubusercontent.com/luckysunshine1994/portal-storage/
 StoryAtmos.attributes.add('tayoParkUrl', { type: 'string', default: SA_GH + 'ATMOS_Tayo_Belfast_Ormeau.mp3', title: 'Tayo: Ormeau Park atmos' });
 StoryAtmos.attributes.add('tayoFarmUrl', { type: 'string', default: SA_GH + 'ATMOS_Tayo_Nigeria_02v2_cut.mp3', title: 'Tayo: Nigeria farm atmos' });
 StoryAtmos.attributes.add('kowtherUrl', { type: 'string', default: SA_GH + 'ATMOS_Kowther_unedited.mp3', title: 'Kowther atmos' });
-StoryAtmos.attributes.add('israelUrl', { type: 'string', default: SA_GH + 'ATMOS_Israel_unedited.mp3', title: 'Israel atmos' });
+StoryAtmos.attributes.add('israelUrl', { type: 'string', default: SA_GH + 'ATMOS_Israel_unedited2.mp3', title: 'Israel atmos' });
 StoryAtmos.attributes.add('kowtherLead', { type: 'number', default: 2.0, title: 'Kowther: atmos starts this long before her voice (s)' });
 StoryAtmos.attributes.add('volume', { type: 'number', default: 1.0, min: 0, max: 1, title: 'Atmos volume' });
 

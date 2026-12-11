@@ -1,8 +1,10 @@
-// projector-cue.js v1  (Open to Stay, Lagan Test + Arabic twin)  10 Dec 2026
+// projector-cue.js v2  (Open to Stay, Lagan Test + Arabic twin)  11 Dec 2026
+// v2: several headsets: the first one to reach the cue starts the film; while it plays, every other PLAY is ignored,
+//     and headsets no longer send BLACK (one starting Israel's chapter must not cut the film another one started).
 // The Murmuration film on the real projector, just before Israel starts talking about the riots.
 //
 // HEADSET (normal launch link): when Israel's voice reaches (his riots cue - lead) it sends PLAY through ntfy.sh
-// (same relay as the Projector Trigger Test, 117 ms there). When his chapter starts it sends BLACK, so a restart resets.
+// (same relay as the Projector Trigger Test, 117 ms there).
 //
 // PROJECTOR LAPTOP: open the same launch link with ?projector=1 added. The whole story is switched off on that
 // laptop; the page is just black. Choose the video file once (it stays on the laptop, nothing is uploaded), click
@@ -29,8 +31,7 @@ ProjectorCue.prototype.update = function () {
     var il = this.entity.script && this.entity.script.israelLibrary;
     if (!il || !il._vt) return;
     var vt = il._vt();
-    if (vt < 0) { this._sentPlay = false; this._sentBlack = false; return; }
-    if (!this._sentBlack) { this._sentBlack = true; this._send('BLACK'); }
+    if (vt < 0) { this._sentPlay = false; return; }
     var at = (typeof il.cueRiot === 'number' ? il.cueRiot : 196.4) - this.lead;
     if (!this._sentPlay && vt >= at && vt < at + 20) { this._sentPlay = true; this._send('PLAY'); }
 };
@@ -64,6 +65,7 @@ ProjectorCue.prototype._buildScreen = function () {
     var black = function () { video.pause(); try { video.currentTime = 0; } catch (e) { } video.style.visibility = 'hidden'; };
     var play = function () {
         if (!ready) { log('PLAY arrived, but no film chosen'); return; }
+        if (!video.paused && !video.ended && video.style.visibility === 'visible') { log('PLAY from another headset: film already playing, carries on'); return; }
         video.currentTime = 0; video.style.visibility = 'visible';
         var p = video.play(); if (p && p.catch) p.catch(function (e) { log('could not play: ' + e.message); });
         log('PLAYING');
@@ -89,7 +91,6 @@ ProjectorCue.prototype._buildScreen = function () {
     es.onmessage = function (e) {
         var m = ''; try { m = JSON.parse(e.data).message; } catch (err) { }
         if (m === 'PLAY') play();
-        else if (m === 'BLACK') { black(); log('BLACK from headset'); }
     };
     this.on('destroy', function () { es.close(); });
     log('connecting...');
