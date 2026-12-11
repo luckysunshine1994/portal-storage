@@ -1,4 +1,5 @@
-// projector-cue.js v2  (Open to Stay, Lagan Test + Arabic twin)  11 Dec 2026
+// projector-cue.js v3  (Open to Stay, Lagan Test + Arabic twin)  11 Dec 2026
+// v3: film starts 6 s before the riots cue (was 1.5), so it is on the wall before Ormeau starts to dissolve.
 // v2: several headsets: the first one to reach the cue starts the film; while it plays, every other PLAY is ignored,
 //     and headsets no longer send BLACK (one starting Israel's chapter must not cut the film another one started).
 // The Murmuration film on the real projector, just before Israel starts talking about the riots.
@@ -13,7 +14,7 @@
 var ProjectorCue = pc.createScript('projectorCue');
 
 ProjectorCue.attributes.add('topic', { type: 'string', default: 'ots-projector-k8-4tq7wz', title: 'Relay channel (same on headset and laptop)' });
-ProjectorCue.attributes.add('lead', { type: 'number', default: 1.5, title: 'Start the film this long before his riots cue (s)' });
+ProjectorCue.attributes.add('lead', { type: 'number', default: 6, title: 'Start the film this long before his riots cue (s)' });
 ProjectorCue.attributes.add('videoUrl', { type: 'string', default: '', title: 'Optional: film URL (empty = choose the file on the laptop)' });
 
 ProjectorCue.prototype.initialize = function () {
