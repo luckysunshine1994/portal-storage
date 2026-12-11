@@ -8,8 +8,7 @@ window.LS_FLOOR_APPLY = function (src) {
     "LaganSunset.attributes.add('balconyMesh',");
   rep(1, "'uniform sampler2D uMap; uniform vec3 uTint; uniform vec3 uEye; uniform vec3 uMin; uniform vec3 uMax; uniform float uSrgb; uniform float uBackZ;',",
     "'uniform sampler2D uMap; uniform vec3 uTint; uniform vec3 uEye; uniform vec3 uMin; uniform vec3 uMax; uniform float uSrgb; uniform float uBackZ; uniform float uFloorA; uniform float uFloorY;',");
-  rep(2, "'  gl_FragColor = vec4(c * uTint, 1.0);',\n            '}'].join('\\n');\n            inst.findComponents",
-    "'  gl_FragColor = vec4(c * uTint, vLocal.y < uFloorY ? uFloorA : 1.0);',\n            '}'].join('\\n');\n            inst.findComponents");
+  rep(2, "'  gl_FragColor = vec4(c * uTint, 1.0);',", "'  gl_FragColor = vec4(c * uTint, vLocal.y < uFloorY ? uFloorA : 1.0);',");   // unique in the file (checked live)
   var u = src.indexOf("uniqueName: 'laganBalconyRoom'"), c = u < 0 ? -1 : src.indexOf("m.cull = pc.CULLFACE_NONE;", u);
   if (c < 0 || c - u > 400) bad.push('3'); else src = src.slice(0, c) + "m.cull = pc.CULLFACE_NONE; m.blendType = pc.BLEND_NORMAL; m.depthWrite = true;" + src.slice(c + "m.cull = pc.CULLFACE_NONE;".length);
   rep(4, "m.setParameter('uBackZ', F.backZ + 0.015);",
