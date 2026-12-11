@@ -1,4 +1,4 @@
-// projector-cue.js v4  (Open to Stay, Lagan Test + Arabic twin)  11 Dec 2026
+// projector-cue.js v4.1  (Open to Stay, Lagan Test + Arabic twin)  11 Dec 2026  (v4.1: films silent by default so they always start; a film that cannot start goes back to black)
 // A film on the real projector at the end of every chapter.
 //   1 Hasna:   the moment her Gash voice ends.
 //   2 Tayo:    when his Nigerian farm has finished dissolving (after the second voice, not the park).
@@ -15,6 +15,7 @@ var ProjectorCue = pc.createScript('projectorCue');
 
 ProjectorCue.attributes.add('topic', { type: 'string', default: 'ots-projector-k8-4tq7wz', title: 'Relay channel (same on headset and laptop)' });
 ProjectorCue.attributes.add('lead', { type: 'number', default: 6, title: 'Chapter 4: start the film this long before his riots cue (s)' });
+ProjectorCue.attributes.add('filmSound', { type: 'boolean', default: false, title: 'Play the films with their sound (off = silent, always allowed to start)' });
 ProjectorCue.attributes.add('videoUrl', { type: 'string', default: '', title: 'Optional: chapter 4 film URL (empty = choose on the laptop)' });
 
 var PC_NAMES = ['', 'Chapter 1 - Hasna', 'Chapter 2 - Tayo', 'Chapter 3 - Kowther', 'Chapter 4 - Israel (Murmuration)'];
@@ -67,7 +68,7 @@ ProjectorCue.prototype._buildScreen = function () {
     screen.style.cssText = 'position:fixed;inset:0;background:#000;z-index:100000;cursor:none;';
     var video = document.createElement('video');
     video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;visibility:hidden;';
-    video.playsInline = true; video.preload = 'auto';
+    video.playsInline = true; video.preload = 'auto'; video.muted = !this.filmSound;   // silent films may always start by themselves
     screen.appendChild(video);
     var status = document.createElement('div');
     status.style.cssText = 'position:fixed;left:16px;bottom:16px;font:16px monospace;color:#aaa;background:rgba(0,0,0,.75);padding:10px 14px;border-radius:6px;z-index:100002;cursor:default;';
@@ -111,8 +112,8 @@ ProjectorCue.prototype._buildScreen = function () {
         if (!films[n]) { log('chapter ' + n + ' asked, but its film is not chosen'); return; }
         cur = n;
         video.src = films[n].url; video.currentTime = 0; video.style.visibility = 'visible';
-        var p = video.play(); if (p && p.catch) p.catch(function (e) { log('could not play: ' + e.message); });
         log('PLAYING chapter ' + n);
+        var p = video.play(); if (p && p.catch) p.catch(function (e) { black(); log('could not play chapter ' + n + ': ' + e.message + ' (click the screen once)'); });
     };
     video.addEventListener('ended', function () { var n = cur; black(); log('chapter ' + n + ' ended, black'); });
     var done = document.createElement('div');
