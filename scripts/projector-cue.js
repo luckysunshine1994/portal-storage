@@ -1,4 +1,6 @@
-// projector-cue.js v5  (Open to Stay, Lagan Test + Arabic twin)  13 Dec 2026
+// projector-cue.js v6  (Open to Stay, Lagan Test + Arabic twin)  13 Dec 2026
+// v6: two lanes (two projectors). Lane A / Lane B buttons under the start button on each headset, and on the projector
+//     laptop's film panel; each remembers its lane. Switching lane needs no reload. ?set=A / ?set=B still works.
 // The real projector follows the visitors' stories. Six films, chosen on the projector laptop:
 //   1 Hasna painted     loops from her voice (your first step toward the balcony door) until her Gash voice ends
 //   2 Tayo painted      loops from stepping through the park gates until the farm starts to dissolve
@@ -29,8 +31,10 @@ var PC_RANK = { L1: 1, E1: 1, L2: 2, E2: 2, L3: 3, E3: 3, L4: 4, E4: 4, M: 5 };
 ProjectorCue.prototype.initialize = function () {
     var q = window.location.search;
     this._projector = /[?&]projector/.test(q);
-    var set = /[?&]set=([\w-]+)/.exec(q);
-    this._topic = this.topic + (set ? '-' + set[1] : '');
+    var set = /[?&]set=([\w-]+)/.exec(q), lane = null;
+    try { lane = window.localStorage.getItem(this._projector ? 'otsLaneProjector' : 'otsLane'); } catch (e) { }
+    this._lane = set ? set[1].toUpperCase() : (lane || 'A');
+    this._topic = this._laneTopic(this._lane);
     if (this._projector) { this._buildScreen(); return; }
     var id = null;
     try { id = window.localStorage.getItem('otsHeadsetId'); } catch (e) { }
@@ -39,6 +43,41 @@ ProjectorCue.prototype.initialize = function () {
     this._state = null;
     this._sentM = false;
     this._say('0');                                                      // a reloaded headset clears what it said before
+    this._lanePicker();
+};
+
+ProjectorCue.prototype._laneTopic = function (lane) { return lane === 'A' ? this.topic : this.topic + '-' + lane; };
+
+ProjectorCue.prototype._setLane = function (lane) {
+    if (lane === this._lane) return;
+    if (!this._projector && this._state && this._state !== '0') {             // tell the old lane's projector this headset left
+        fetch('https://ntfy.sh/' + this._topic, { method: 'POST', body: 'S:' + this._id + ':0' }).catch(function () { });
+    }
+    this._lane = lane; this._topic = this._laneTopic(lane);
+    try { window.localStorage.setItem(this._projector ? 'otsLaneProjector' : 'otsLane', lane); } catch (e) { }
+    if (!this._projector) { var st = this._state; this._state = null; this._say(st || '0'); }
+};
+
+// two buttons under the start button (staff only): which projector this headset belongs to
+ProjectorCue.prototype._lanePicker = function () {
+    var self = this, box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:1001;display:flex;gap:18px;font:600 26px sans-serif;';
+    var btns = {};
+    ['A', 'B'].forEach(function (l) {
+        var b = document.createElement('div');
+        b.textContent = 'Lane ' + l;
+        b.style.cssText = 'padding:14px 30px;border-radius:16px;border:3px solid #ffe1a0;cursor:pointer;user-select:none;';
+        b.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); self._setLane(l); paint(); }, true);
+        b.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); }, true);
+        btns[l] = b; box.appendChild(b);
+    });
+    var paint = function () { Object.keys(btns).forEach(function (l) { var on = l === self._lane; btns[l].style.background = on ? '#ffe1a0' : 'rgba(29,35,41,0.88)'; btns[l].style.color = on ? '#1d2329' : '#ffe1a0'; }); };
+    paint();
+    document.body.appendChild(box);
+    var xr = this.app.xr;
+    var vis = function () { box.style.display = xr && xr.active ? 'none' : 'flex'; };
+    if (xr) { xr.on('start', vis); xr.on('end', vis); }
+    this.on('destroy', function () { if (box.parentNode) box.parentNode.removeChild(box); });
 };
 
 // ---------------- headset side ----------------
@@ -120,6 +159,19 @@ ProjectorCue.prototype._buildScreen = function () {
         rows[n] = { row: row, txt: txt };
         panel.appendChild(row);
     })(n);
+    var laneRow = document.createElement('div');
+    laneRow.style.cssText = 'margin-top:12px;display:flex;gap:14px;align-items:center;';
+    laneRow.innerHTML = '<span>This projector is</span>';
+    var laneBtns = {};
+    ['A', 'B'].forEach(function (l) {
+        var b = document.createElement('div'); b.textContent = 'Lane ' + l;
+        b.style.cssText = 'padding:8px 22px;border-radius:12px;border:2px solid #ffe1a0;cursor:pointer;';
+        b.addEventListener('click', function (e) { e.stopPropagation(); if (l !== self._lane) { self._setLane(l); connect(); } paintLane(); });
+        laneBtns[l] = b; laneRow.appendChild(b);
+    });
+    var paintLane = function () { Object.keys(laneBtns).forEach(function (l) { var on = l === self._lane; laneBtns[l].style.background = on ? '#ffe1a0' : 'transparent'; laneBtns[l].style.color = on ? '#111' : '#ffe1a0'; }); };
+    paintLane();
+    panel.appendChild(laneRow);
     var done = document.createElement('div');
     done.style.cssText = 'margin-top:14px;padding:12px;text-align:center;border-radius:12px;background:#ffe1a0;color:#111;cursor:pointer;';
     done.textContent = 'Done: start, and wait for the headsets';
@@ -134,7 +186,7 @@ ProjectorCue.prototype._buildScreen = function () {
     var log = function (t) {
         var have = []; for (var n = 1; n <= 6; n++) have.push(n + (films[n] ? '+' : '-'));
         var hs = Object.keys(states).map(function (k) { return k + ':' + states[k].st; }).join(' ');
-        status.textContent = new Date().toLocaleTimeString() + '  ' + t + '  | wall: ' + (cur || 'black') + '  | headsets: ' + (hs || 'none') +
+        status.textContent = new Date().toLocaleTimeString() + '  LANE ' + self._lane + '  ' + t + '  | wall: ' + (cur || 'black') + '  | headsets: ' + (hs || 'none') +
             '  | films ' + have.join(' ') + '  | idle: ' + (idleOn ? 'Murmuration' : 'black') + '   F C 1-6 I B S';
     };
     window._pcDebug = function () { return { cur: cur, finishing: finishing, states: JSON.parse(JSON.stringify(states)), opacity: deck.map(function (v) { return v.style.opacity; }), loop: deck[front].loop }; };
@@ -209,16 +261,24 @@ ProjectorCue.prototype._buildScreen = function () {
     });
     setInterval(function () { decide(); log('ok'); }, 10000);
 
-    var es = new EventSource('https://ntfy.sh/' + this._topic + '/sse');
-    es.onopen = function () { log('listening on ' + self._topic); };
-    es.onerror = function () { log('relay connection lost, retrying...'); };
-    es.onmessage = function (e) {
+    var es = null;
+    var onMsg = function (e) {
         var m = ''; try { m = JSON.parse(e.data).message; } catch (err) { }
         var r = /^S:([\w-]+):(0|L[1-4]|E[1-4]|M)$/.exec(m || '');
         if (!r) return;
         if (r[2] === '0') delete states[r[1]]; else states[r[1]] = { st: r[2], t: Date.now() };
         decide(); log('headset ' + r[1] + ': ' + r[2]);
     };
-    this.on('destroy', function () { es.close(); });
+    var connect = function () {
+        if (es) es.close();
+        states = {}; finishing = 0;
+        es = new EventSource('https://ntfy.sh/' + self._topic + '/sse');
+        es.onopen = function () { log('listening'); };
+        es.onerror = function () { log('relay connection lost, retrying...'); };
+        es.onmessage = onMsg;
+        decide();
+    };
+    connect();
+    this.on('destroy', function () { if (es) es.close(); });
     log('choose the films, then Done');
 };
