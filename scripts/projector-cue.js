@@ -1,4 +1,6 @@
-// projector-cue.js v6  (Open to Stay, Lagan Test + Arabic twin)  13 Dec 2026
+// projector-cue.js v7  (Open to Stay, Lagan Test + Arabic twin)  14 Dec 2026
+// v7: each chapter's film starts the moment its voice starts (Israel too: film 4 from his first words); when a visitor
+//     starts a new story, the film of the story they just finished is cut at once (no waiting for its last pass).
 // v6: two lanes (two projectors). Lane A / Lane B buttons under the start button on each headset, and on the projector
 //     laptop's film panel; each remembers its lane. Switching lane needs no reload. ?set=A / ?set=B still works.
 // The real projector follows the visitors' stories. Six films, chosen on the projector laptop:
@@ -93,14 +95,14 @@ ProjectorCue.prototype.update = function () {
     if (!s) return;
     var g = s.gashSwap, og = s.ormeauGate, kh = s.kowtherHome, il = s.israelLibrary, L = null, st;
     if (g && g._started && !(g._endT !== undefined || g._ended)) L = 'L1';
-    if (og && og._farmEndT === undefined && (og._inPark || og._phase === 'park' || og._phase === 'farm')) L = 'L2';
-    if (kh && kh._state === 'inside' && !kh._ended) L = 'L3';
+    if (og && og._farmEndT === undefined && (og._v1On || og._inPark || og._phase === 'park' || og._phase === 'farm')) L = 'L2';
+    if (kh && (kh._voiceOn || kh._state === 'inside') && !kh._ended) L = 'L3';
     var fresh = false;
     if (il && il._vt) {
         var vt = il._vt(), riot = (typeof il.cueRiot === 'number' ? il.cueRiot : 196.4) - this.lead;
         var shop = typeof il.cueBookshop === 'number' ? il.cueBookshop : 41.3;
         if (vt < 0) this._sentM = false;
-        else if (vt >= shop && vt < riot) L = 'L4';
+        else if (vt >= 0 && vt < riot) L = 'L4';                    // v7: from his first words
         else if (vt >= riot && vt < riot + 20 && !this._sentM) fresh = true;
     }
     if (L) st = L;
@@ -181,7 +183,7 @@ ProjectorCue.prototype._buildScreen = function () {
 
     var cur = 0;                                                          // film number on the wall (0 = black)
     var states = {};                                                      // headset id -> { st, t }
-    var finishing = 0;                                                    // chapter film finishing its last pass
+    var finishing = 0, finishingId = null;                                // chapter film finishing its last pass, and whose
     var test = 0, started = false;
     var log = function (t) {
         var have = []; for (var n = 1; n <= 6; n++) have.push(n + (films[n] ? '+' : '-'));
@@ -227,7 +229,7 @@ ProjectorCue.prototype._buildScreen = function () {
         }
         if (st[0] === 'L') { if (films[n]) show(n, true); else idle(); return; }
         // E: chapter n is over. If its film is on the wall, this pass finishes and then it fades; otherwise nothing to do.
-        if (cur === n) { finishing = n; deck[front].loop = false; return; }
+        if (cur === n) { finishing = n; finishingId = best.id; deck[front].loop = false; return; }
         delete states[best.id]; decide();
     };
     deck.forEach(function (v) {
@@ -267,6 +269,7 @@ ProjectorCue.prototype._buildScreen = function () {
         var r = /^S:([\w-]+):(0|L[1-4]|E[1-4]|M)$/.exec(m || '');
         if (!r) return;
         if (r[2] === '0') delete states[r[1]]; else states[r[1]] = { st: r[2], t: Date.now() };
+        if (finishing && r[1] === finishingId && r[2][0] === 'L') { finishing = 0; finishingId = null; cur = -1; }   // new story: cut the old film now
         decide(); log('headset ' + r[1] + ': ' + r[2]);
     };
     var connect = function () {

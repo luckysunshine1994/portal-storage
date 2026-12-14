@@ -1,11 +1,13 @@
-// floor-arrows.js v1  (Open to Stay, Lagan Test + Arabic twin)  13 Dec 2026
+// floor-arrows.js v2  (Open to Stay, Lagan Test + Arabic twin)  14 Dec 2026
+// v2: shown a few seconds after a chapter's own end (her Gash voice over, the farm dissolving, Kowther's room gone,
+//     Israel's riots line), not only when no story is running; cleared when you are back on the footprints or a story starts.
 // White arrows on the floor, like road markings, that lead the visitor back to the footprints after a story.
 // They appear `delay` s after a story has finished (or been left), from wherever the visitor stands, and a soft wave of
 // light runs along them toward the footprints. They go as soon as the visitor is back on the footprints or a new story
 // starts. Reads ormeauGate (the footprints spot and whether a story is running); changes nothing in other scripts.
 var FloorArrows = pc.createScript('floorArrows');
 
-FloorArrows.attributes.add('delay', { type: 'number', default: 18, title: 'Appear this long after a story ends (s)' });
+FloorArrows.attributes.add('delay', { type: 'number', default: 4, title: 'Appear this long after a story ends (s)' });
 FloorArrows.attributes.add('spacing', { type: 'number', default: 0.6, title: 'Gap between arrows (m)' });
 FloorArrows.attributes.add('length', { type: 'number', default: 0.42, title: 'Arrow length (m)' });
 FloorArrows.attributes.add('maxArrows', { type: 'number', default: 10, title: 'Most arrows shown' });
@@ -61,9 +63,23 @@ FloorArrows.prototype.update = function (dt) {
     this._time += dt;
     var og = this.entity.script && this.entity.script.ormeauGate;
     if (!og || !og._frame || !og._storyActive) return;
+    var s = this.entity.script, g = s.gashSwap, kh = s.kowtherHome, il = s.israelLibrary;
+    var vt = il && il._vt ? il._vt() : -1, riot = il && typeof il.cueRiot === 'number' ? il.cueRiot : 196.4;
+    // each chapter: [has started, has ended]
+    var ch = [
+        [!!(g && g._started), !!(g && (g._endT !== undefined || g._ended))],
+        [!!(og._v1On || og._inPark || og._phase === 'park' || og._phase === 'farm'), og._farmEndT !== undefined],
+        [!!(kh && (kh._voiceOn || kh._state === 'inside')), !!(kh && kh._ended)],
+        [vt >= 0, vt >= riot || !!(il && il._state === 'done')]
+    ];
+    if (!this._prev) this._prev = ch.map(function () { return [false, false]; });
+    for (var c = 0; c < ch.length; c++) {
+        if (ch[c][1] && !this._prev[c][1]) this._endT = this._time;           // a chapter has just ended
+        else if (ch[c][0] && !this._prev[c][0] && !ch[c][1]) this._endT = null; // a chapter has just started
+        this._prev[c] = ch[c];
+    }
     var active = !!og._storyActive();
-    if (this._wasActive && !active) this._endT = this._time;            // a story has just finished (or was left)
-    if (active) this._endT = null;
+    if (this._wasActive && !active && this._endT === null) this._endT = this._time;   // left a story some other way
     this._wasActive = active;
 
     var F = og._frame(), eye = this.entity.getPosition();
