@@ -44,7 +44,7 @@ FloorArrows.prototype._make = function (og) {
     var m = new pc.ShaderMaterial({
         uniqueName: 'otsFloorArrow',
         vertexGLSL: 'attribute vec3 aPosition; attribute vec2 aUv0; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; varying vec2 vUv; void main() { vUv = aUv0; gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }',
-        fragmentGLSL: 'precision mediump float; uniform sampler2D uMap; uniform float uAlpha; varying vec2 vUv; void main() { vec4 c = texture2D(uMap, vUv); gl_FragColor = vec4(c.rgb, c.a * uAlpha); }',
+        fragmentGLSL: 'precision highp float; uniform sampler2D uMap; uniform float uAlpha; varying vec2 vUv; void main() { vec4 c = texture2D(uMap, vUv); gl_FragColor = vec4(c.rgb, c.a * uAlpha); }',
         attributes: { aPosition: pc.SEMANTIC_POSITION, aUv0: pc.SEMANTIC_TEXCOORD0 }
     });
     m.blendType = pc.BLEND_NORMAL; m.depthWrite = false; m.cull = pc.CULLFACE_NONE;
