@@ -1,0 +1,53 @@
+// 14 Dec 2026 (c): ormeau-gate v19c. The countdown now comes first: after the tap the headset shows only black with the
+// big number (the experience is hidden behind it), and at 0 the black fades away and the welcome starts.
+// (The browser cannot wait 30 s and then open the headset view by itself: the tap stops counting after a few seconds.)
+window.OG19C_APPLY = function (s) {
+  if (s.indexOf('// ---- v19c') >= 0) return { ok: false, bad: ['already'] };
+  s += "\n" + [
+"// ---- v19c (14 Dec 2026): countdown on black, then the experience ----",
+"OrmeauGate.prototype._countdownTick = function () {",
+"    var at = this._onbWelcomeAt, xr = this.app.xr, live = !!(this.countdown && xr && xr.active);",
+"    var now = pc.now() / 1000, dt = this._veilLast ? Math.min(0.1, now - this._veilLast) : 0; this._veilLast = now;",
+"    var left = at !== undefined ? at - this._time : -1;",
+"    if (live && at !== undefined && left > 0) this._veilA = 1;",
+"    else this._veilA = Math.max(0, (this._veilA || 0) - dt / 1.5);       // fades away as the welcome starts",
+"    if (this._cd) this._cd.enabled = false;                               // the v19 number (over the scene) is retired",
+"    var on = live && this._veilA > 0.001;",
+"    if (!on) { if (this._veil) this._veil.enabled = false; return; }",
+"    if (!this._veil) {",
+"        var lay = this.app.scene.layers.getLayerByName('OtsVeil');",
+"        if (!lay) { lay = new pc.Layer({ name: 'OtsVeil', transparentSortMode: pc.SORTMODE_MANUAL }); this.app.scene.layers.push(lay); }",
+"        var cc = this.entity.camera; if (cc && cc.layers.indexOf(lay.id) < 0) cc.layers = cc.layers.concat([lay.id]);",
+"        var vs = 'attribute vec3 aPosition; attribute vec2 aUv0; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; varying vec2 vUv; void main() { vUv = aUv0; gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }';",
+"        var mk = function (fs, order) {",
+"            var m = new pc.ShaderMaterial({ uniqueName: 'otsVeil' + order, vertexGLSL: vs, fragmentGLSL: fs, attributes: { aPosition: pc.SEMANTIC_POSITION, aUv0: pc.SEMANTIC_TEXCOORD0 } });",
+"            m.blendType = pc.BLEND_NORMAL; m.depthTest = false; m.depthWrite = false; m.cull = pc.CULLFACE_NONE; m.update();",
+"            return m;",
+"        };",
+"        var root = new pc.Entity('OtsVeil');",
+"        var sph = new pc.Entity('OtsVeilBlack'); sph.addComponent('render', { type: 'sphere', castShadows: false, layers: [lay.id] });",
+"        var sm = mk('precision mediump float; uniform float uA; varying vec2 vUv; void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, uA); }', 1);",
+"        sph.render.meshInstances[0].material = sm; sph.render.meshInstances[0].drawOrder = 1; sph.setLocalScale(1.6, 1.6, 1.6);",
+"        var num = new pc.Entity('OtsVeilNumber'); num.addComponent('render', { type: 'plane', castShadows: false, layers: [lay.id] });",
+"        var nm = mk('precision mediump float; uniform sampler2D uMap; uniform float uA; varying vec2 vUv; void main() { vec4 c = texture2D(uMap, vUv); gl_FragColor = vec4(c.rgb, c.a * uA); }', 2);",
+"        num.render.meshInstances[0].material = nm; num.render.meshInstances[0].drawOrder = 2;",
+"        num.setLocalPosition(0, -0.03, -0.7); num.setLocalEulerAngles(90, 0, 0); num.setLocalScale(0.2, 1, 0.2);",
+"        root.addChild(sph); root.addChild(num); this.entity.addChild(root);",
+"        this._veil = root; this._veilSph = sm; this._veilNum = nm; this._veilNumE = num; this._veilN = -1;",
+"    }",
+"    this._veil.enabled = true;",
+"    this._veilSph.setParameter('uA', this._veilA); this._veilNum.setParameter('uA', this._veilA);",
+"    var n = Math.max(0, Math.ceil(left));",
+"    this._veilNumE.enabled = n > 0;",
+"    if (n > 0 && n !== this._veilN) {",
+"        this._veilN = n;",
+"        var tex = this._textTex(256, 256, function (c, w, h) {",
+"            c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(255,225,160,0.9)'; c.lineWidth = 8; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 10, 0, Math.PI * 2); c.stroke();",
+"            c.fillStyle = '#ffe1a0'; c.font = '600 120px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), w / 2, h / 2 + 6);",
+"        });",
+"        if (this._veilTex) { try { this._veilTex.destroy(); } catch (err) { } }",
+"        this._veilTex = tex; this._veilNum.setParameter('uMap', tex);",
+"    }",
+"};"].join('\n');
+  return { ok: true, bad: [], src: s.replace(/^\/\/ ormeau-gate\.js v19b patch/, '// ormeau-gate.js v19c (14 Dec 2026): countdown on black first, then the experience fades in.\n// ormeau-gate.js v19b patch') };
+};
